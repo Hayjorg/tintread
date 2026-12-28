@@ -1,0 +1,13 @@
+TIN TREAD, OFFLINE
+
+1. Double-click "Tin Tread".
+2. The first time, macOS says it can't check the program, because it isn't from the App Store.
+   Click Done, open System Settings > Privacy & Security, scroll down and click Open Anyway.
+3. If macOS asks about incoming connections or devices on your local network, click Allow. That is how phones reach the game.
+4. The game opens in your browser. Keep the small black window open while you play.
+
+Phones: join the same wifi as this Mac (or have the Mac join a phone's hotspot). The internet can be off.
+In the game click Phone setup and scan the QR code.
+
+To aim by pointing the phone, tap "Point with phone". The phone warns once that it can't check this computer.
+That is expected, because the page comes from your own Mac.

@@ -1,1 +1,4 @@
 node_modules/
+offline/site/*
+!offline/site/.gitkeep
+offline/dist/
