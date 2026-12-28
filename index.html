@@ -69,7 +69,7 @@ ol.steps li{margin:4px 0}
 body.remote #top,body.remote #stage{display:none}
 .rhead{display:flex;align-items:center;gap:10px}
 .rhead b{font-family:Bungee,Impact,sans-serif;font-weight:400;color:var(--sand);font-size:18px;margin-right:auto}
-#rStat{font-size:14px;color:var(--muted)}
+#rStat{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
 #rStat.good{color:#8fe3b0}
 #rStat.fx{animation:fx .4s}@keyframes fx{from{color:#ffd15a;transform:scale(1.05)}}
 #rJoin{display:flex;flex-direction:column;gap:12px;max-width:420px;margin:0 auto;width:100%}
@@ -78,22 +78,34 @@ body.remote #top,body.remote #stage{display:none}
 #rSlots button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:#33241a;font-weight:700}
 #rSlots button.on[data-s="0"]{background:var(--teal);color:#120b05}
 #rSlots button.on[data-s="1"]{background:var(--orange);color:#120b05}
-#rPad{flex:1;display:grid;gap:10px;grid-template-columns:1fr 1fr;grid-template-areas:"aim aim" "opt opt" "fire mine" "stick stick";grid-template-rows:minmax(120px,1fr) auto minmax(110px,auto) auto}
-@media(orientation:landscape){#rPad{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"stick aim fire" "stick opt mine";grid-template-rows:1fr auto}}
+#rPad{flex:1;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"bar bar" "aim aim" "hint hint" "stick mine" "stick fire";grid-template-rows:auto minmax(110px,1fr) auto minmax(64px,auto) minmax(120px,auto)}
+@media(orientation:landscape){#rPad{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"bar bar bar" "stick aim mine" "stick aim fire" "hint hint hint";grid-template-rows:auto minmax(60px,.6fr) minmax(90px,1fr) auto}}
+.rbar{grid-area:bar;display:flex;gap:8px;justify-content:space-between}
+.chip{min-height:44px;border-radius:22px;border:1px solid var(--line);background:#33241a;padding:0 16px;font-weight:700}
+.chip.on{background:var(--rc);color:#120b05;border-color:transparent}
+#rCenter{position:absolute;right:8px;bottom:8px;min-height:40px}
+#rMenu{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--panel);border-top:2px solid var(--line);border-radius:18px 18px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
+#rMenu[hidden]{display:none}
+#rMenu button{min-height:48px;font-weight:700;width:100%}
+#rMenu label{width:100%}
+#rMenu label{font-size:15px}
+#rMenu input[type=range]{flex:1}
 #aimPad{grid-area:aim;position:relative;border-radius:16px;background:#2b1e14;border:1px dashed #6b513b;display:grid;place-items:center;color:var(--muted);font-size:14px;text-align:center;padding:10px;touch-action:none}
 #rDot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--rc);box-shadow:0 0 0 3px rgba(0,0,0,.4)}
 .ropts{grid-area:opt;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ropts button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#33241a;padding:0 12px}
 .ropts button.on{background:var(--rc);color:#120b05;font-weight:700}
 .ropts label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
-#rFire{grid-area:fire;border-radius:20px;border:0;background:var(--brick);color:#fff;font:400 28px Bungee,Impact,sans-serif;touch-action:none}
+#rFire{grid-area:fire;border-radius:28px;border:0;background:radial-gradient(circle at 35% 30%,#e27a52,var(--brick) 60%,#9c4529);color:#fff;font:400 32px Bungee,Impact,sans-serif;touch-action:none;box-shadow:0 6px 0 #6e2f1b,inset 0 2px 0 rgba(255,255,255,.25)}
+#rFire:active,#rFire.hit{transform:translateY(4px);box-shadow:0 2px 0 #6e2f1b}
 #rFire:active{filter:brightness(1.2)}
 #rFire.hit,#rMine.hit{animation:hit .14s ease-out}
 @keyframes hit{from{transform:scale(.94);filter:brightness(1.5)}to{transform:none;filter:none}}
-#rMine{grid-area:mine;border-radius:20px;border:0;background:#4a3626;font:400 22px Bungee,Impact,sans-serif;touch-action:none}
-#rStick{grid-area:stick;justify-self:center;align-self:center;width:170px;height:170px;border-radius:50%;background:#2b1e14;border:2px solid #5b4330;display:grid;place-items:center;touch-action:none}
+#rMine{grid-area:mine;border-radius:22px;border:0;background:#4a3626;font:400 20px Bungee,Impact,sans-serif;touch-action:none;box-shadow:0 4px 0 #2b1e14}
+#rMine:active,#rMine.hit{transform:translateY(3px);box-shadow:0 1px 0 #2b1e14}
+#rStick{grid-area:stick;justify-self:center;align-self:center;width:min(170px,40vw);height:min(170px,40vw);border-radius:50%;background:#2b1e14;border:2px solid #5b4330;display:grid;place-items:center;touch-action:none}
 #rKnob{width:70px;height:70px;border-radius:50%;background:var(--rc);pointer-events:none}
-#rHint{font-size:13px;color:var(--muted);margin:0;grid-column:1/-1}
+#rHint{grid-area:hint;font-size:13px;color:var(--muted);margin:0;min-height:1.3em}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -180,15 +192,20 @@ body.remote #top,body.remote #stage{display:none}
     <button class="btn go" id="rGo">Connect</button>
   </div>
   <div id="rPad" hidden>
-    <div id="aimPad">Drag here to aim, like a trackpad<div id="rDot"></div></div>
-    <div class="ropts"><button id="rGyro">Point with phone: off</button><button id="rCenter">Center</button><label>Speed <input id="rSens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label><button id="rCam">Camera aim (beta)</button><button id="rFlipX">Flip left-right</button><button id="rFlipY">Flip up-down</button><button id="rPauseB">Pause</button><p id="rHint">Tap Point with phone to aim by moving the phone.</p></div>
-    <button id="rFire">FIRE</button>
-    <button id="rMine">MINE</button>
+    <div class="rbar"><button id="rGyro" class="chip">Point with phone: off</button><button id="rMenuB" class="chip" aria-label="More settings" aria-expanded="false">Settings</button></div>
+    <div id="aimPad">Drag here to aim, like a trackpad<div id="rDot"></div><button id="rCenter" class="chip">Center</button></div>
+    <p id="rHint">Tap Point with phone to aim by moving the phone.</p>
     <div id="rStick" aria-label="Drive stick"><div id="rKnob"></div></div>
+    <button id="rMine">MINE</button>
+    <button id="rFire">FIRE</button>
+    <div id="rMenu" class="ropts" hidden>
+      <label>Pointing speed <input id="rSens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label>
+      <button id="rCam">Camera aim (beta)</button><button id="rFlipX">Flip left-right</button><button id="rFlipY">Flip up-down</button><button id="rPauseB">Pause game</button><button id="rMenuClose">Done</button>
+    </div>
   </div>
 </section>
 <script src="qrcode.js"></script>
 <script src="peerjs.min.js"></script>
-<script src="game.js?v=1798475474"></script>
+<script src="game.js?v=1798475659"></script>
 </body>
 </html>

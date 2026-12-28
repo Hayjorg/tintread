@@ -1532,6 +1532,12 @@ function startSensor() {
 { const fl = store.get('aimflip', {}); R.flipX = !!fl.x; R.flipY = !!fl.y; }
 function markFlip() { $('rFlipX').classList.toggle('on', R.flipX); $('rFlipY').classList.toggle('on', R.flipY); store.set('aimflip', { x: R.flipX, y: R.flipY }); }
 $('rCam').addEventListener('click', () => setCam(!R.cam));
+// settings sheet
+const openMenu = on => { $('rMenu').hidden = !on; $('rMenuB').setAttribute('aria-expanded', on ? 'true' : 'false'); };
+$('rMenuB').addEventListener('click', () => openMenu($('rMenu').hidden));
+$('rMenuClose').addEventListener('click', () => openMenu(false));
+$('rCenter').addEventListener('pointerdown', e => e.stopPropagation());
+$('rPauseB').addEventListener('click', () => openMenu(false));
 $('rFlipX').addEventListener('click', () => { R.flipX = !R.flipX; markFlip(); });
 $('rFlipY').addEventListener('click', () => { R.flipY = !R.flipY; markFlip(); });
 markFlip();
