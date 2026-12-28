@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tin Tread pairing test</title>
 <style>body{margin:0;font:16px system-ui;background:#21160e;color:#fbf0d8;display:grid;grid-template-columns:2fr 1fr;gap:8px;height:100vh}iframe{border:0;width:100%;height:100%}#out{position:fixed;left:8px;bottom:8px;background:#000;padding:8px 12px;border-radius:8px;font-weight:700}</style></head>
-<body><iframe id="tv" src="./"></iframe><iframe id="ph" src="./#remote"></iframe><div id="out">Running pairing test…</div>
+<body><iframe id="tv"></iframe><iframe id="ph"></iframe><div id="out">Running pairing test…</div>
 <script>
 // Opens the game and a phone controller side by side, pairs them through the live pairing server, and reports PASS or FAIL.
+const t = Date.now(); document.getElementById('tv').src = './?t=' + t; document.getElementById('ph').src = './?t=' + t + '#remote';
 const out = document.getElementById('out'), say = t => { out.textContent = t; document.title = t; };
 const wait = (f, ms) => new Promise((ok, bad) => { const t0 = Date.now(); const id = setInterval(() => { let v; try { v = f(); } catch (e) {} if (v) { clearInterval(id); ok(v); } else if (Date.now() - t0 > ms) { clearInterval(id); bad(new Error('timeout')); } }, 200); });
 (async () => {
