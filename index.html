@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 // GitHub Pages lets browsers keep this page for up to 10 minutes. If a newer build is out, load it now.
-window.TT_BUILD = '1798477293';
-(function () { if (!/^https:/.test(location.protocol)) return;
+window.TT_BUILD = '1798478493';
+(function () { if (window.TT_LOCAL || !/^https:/.test(location.protocol)) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => {
     if (!v || !v.v || v.v === window.TT_BUILD) return;
     const u = new URL(location.href); if (u.searchParams.get('b') === v.v) return;
@@ -16,9 +16,13 @@ window.TT_BUILD = '1798477293';
 </script>
 <title>Tin Tread</title>
 <meta name="claude:search" content="Tin Tread is an original top-down tin-toy tank game for one or two players on one screen. Players point to aim the turret, click or tap to fire shells that bounce off brick walls, drive with keys, a stick or a phone, and drop mines to blast crates and enemy tanks across twelve arenas. A couch co-op arena shooter in the style of classic toy tank games, with phone pointer controllers, gamepad support and synth sound.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#1a110a">
 <style>
+@font-face{font-family:Bungee;font-weight:400;font-display:swap;src:url(fonts/bungee.woff2) format('woff2')}
+@font-face{font-family:Rubik;font-weight:300 900;font-display:swap;src:url(fonts/rubik.woff2) format('woff2')}
 :root{color-scheme:dark;--bg:#21160e;--panel:#2e2016;--ink:#fbf0d8;--sand:#e8cb93;--muted:#cdb68c;--line:#5b4330;--teal:#1fa89e;--orange:#f08a24;--brick:#c8633f;--rc:#1fa89e}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -73,6 +77,14 @@ ol.steps li{margin:4px 0}
 #pUrl{display:none}
 .addr{font:500 20px/1.3 Rubik,system-ui,sans-serif;color:var(--ink);background:#1a110a;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0 12px;overflow-wrap:anywhere;user-select:all}
 #pList{margin:8px 0 0;padding-left:20px}
+.ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px;margin-top:12px}
+.way{border:1px solid var(--line);border-radius:14px;padding:14px;background:#271b12}
+.way h3{margin:0 0 4px;font-size:17px;color:var(--ink)}
+.way p{margin:0 0 10px;font-size:15px;color:var(--muted)}
+.way .row{margin-top:0}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+#rSecure{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:2px solid var(--line);border-radius:18px 18px 0 0;padding:16px;box-shadow:0 -10px 30px rgba(0,0,0,.5);font-size:15px}
+#rSecure p{margin:0 0 10px}
 .claudeonly{display:none}body.inclaude .claudeonly{display:block}body.inclaude .siteonly{display:none}
 #hNote{background:#5b2c14!important}
 /* phone controller */
@@ -141,7 +153,7 @@ body.remote #top,body.remote #stage{display:none}
         <label class="tog"><input type="checkbox" id="snd"> Sound</label>
         <label class="tog"><input type="checkbox" id="ff"> Friendly fire</label>
       </div>
-      <div class="row"><button class="btn" id="bBeRemote">Use this phone as a controller</button><button class="btn" id="bOffline" hidden>Download to play offline</button></div>
+      <div class="row"><button class="btn" id="bBeRemote">Use this phone as a controller</button><button class="btn" id="bOffline" hidden>Play offline</button></div>
       <details>
         <summary>How to play and who you are up against</summary>
         <p>Clear every enemy tank to finish a level. Each player can have 5 shells in the air and 2 mines down. Shells bounce once, cancel each other out, and set off mines. Mines go off after 10 seconds or when an enemy drives over one, and they blow up crates. You share 4 lives and get a bonus life every 4 levels. If one of you is knocked out, the other can still finish the level.</p>
@@ -178,7 +190,7 @@ body.remote #top,body.remote #stage{display:none}
           <p class="lede" style="margin:0">Each player can use a phone to point and fire, like a TV remote.</p>
           <p class="claudeonly lede" style="margin:8px 0">Phones pair on the game site, not on this Claude page. Open <a href="https://hayjorg.github.io/tintread/" target="_blank" rel="noopener">hayjorg.github.io/tintread</a> on the big screen, then scan this QR code with each phone.</p>
           <ol class="steps siteonly">
-            <li>On each phone, scan the QR code or type the address below into Chrome or Safari. No sign-in needed.</li>
+            <li id="pStep1">On each phone, scan the QR code or type the address below into Chrome or Safari. No sign-in needed.</li>
             <li>Tap <b>Use this phone as a controller</b>, type the code and pick Player 1 or Player 2.</li>
             <li>Tap <b>Point with phone</b>, hold it like a TV remote and tap <b>Center</b> while pointing at the middle of the screen.</li>
           </ol>
@@ -190,6 +202,24 @@ body.remote #top,body.remote #stage{display:none}
         <div><canvas id="pQR" hidden width="200" height="200" aria-label="QR code for this page"></canvas><p id="pUrl"></p></div>
       </div>
       <div class="row"><button class="btn go" id="bPhonesClose">Done</button></div>
+    </div>
+  </section>
+
+  <section class="ov" id="offline" hidden>
+    <div class="card">
+      <h2>Play offline</h2>
+      <div class="ways">
+        <div class="way"><h3>On a Mac or PC, with phones</h3>
+          <p>Unzip it and open Tin Tread. Phones on the same wifi or hotspot work as controllers. No internet needed.</p>
+          <div class="row"><a class="btn" href="https://github.com/Hayjorg/tintread/releases/download/offline/tin-tread-mac.zip">Mac</a><a class="btn" href="https://github.com/Hayjorg/tintread/releases/download/offline/tin-tread-windows.zip">Windows</a></div></div>
+        <div class="way"><h3>On a computer, no phones</h3>
+          <p>One small file that opens in your browser. Play with the mouse, keys or a gamepad.</p>
+          <div class="row"><button class="btn" id="bOneFile">Download the file</button></div></div>
+        <div class="way"><h3>On this phone or tablet</h3>
+          <p>iPhone or iPad: tap Share, then Add to Home Screen. Android: open the browser menu, then Add to Home screen. Open it from there once while online.</p>
+          <p id="swState"></p></div>
+      </div>
+      <div class="row"><button class="btn go" id="bOfflineClose">Done</button></div>
     </div>
   </section>
   <div id="flash" hidden></div>
@@ -211,6 +241,11 @@ body.remote #top,body.remote #stage{display:none}
     <div id="rStick" aria-label="Drive stick"><div id="rKnob"></div></div>
     <button id="rMine">MINE</button>
     <button id="rFire">FIRE</button>
+    <div id="rSecure" hidden>
+      <p>Phones only share motion and camera with a secure page, so this needs one extra step.</p>
+      <p>Your phone will warn that it can't check this computer. That is expected: the page comes from your own computer. On iPhone tap <b>Show Details</b>, then <b>visit this website</b>. On Android tap <b>Advanced</b>, then <b>Proceed</b>.</p>
+      <div class="row" style="margin-top:0"><a class="btn go" id="rSecureGo">Open the secure page</a><button class="btn" id="rSecureNo">Keep using the aim pad</button></div>
+    </div>
     <div id="rMenu" class="ropts" hidden>
       <label>Pointing speed <input id="rSens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label>
       <button id="rCam">Camera aim (beta)</button><button id="rFlipX">Flip left-right</button><button id="rFlipY">Flip up-down</button><button id="rPauseB">Pause game</button><button id="rMenuClose">Done</button>
@@ -219,6 +254,6 @@ body.remote #top,body.remote #stage{display:none}
 </section>
 <script src="qrcode.js"></script>
 <script src="peerjs.min.js"></script>
-<script src="game.js?v=1798477293"></script>
+<script src="game.js?v=1798478493"></script>
 </body>
 </html>

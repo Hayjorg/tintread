@@ -1,0 +1,58 @@
+# Builds the downloadable offline game. Pull requests only build and test it; a push to main also puts the
+# new zips on the "offline" release, which the site's Play offline buttons link to.
+name: Offline download
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: offline-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: go vet ./... && go test ./...
+        working-directory: offline
+      - run: offline/build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: offline-download, path: offline/dist/*.zip }
+  # Start each download on the real system and check that it serves the game. Publishing doesn't wait for this,
+  # because GitHub's Macs can be busy for a long time.
+  try:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-latest, macos-15-intel, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: offline-download }
+      - run: |
+          if [ "$RUNNER_OS" = macOS ]; then ditto -x -k tin-tread-mac.zip game; codesign -dv "game/Tin Tread" || true; app="game/Tin Tread"
+          else 7z x -ogame tin-tread-windows.zip; app="game/Tin Tread.exe"; fi
+          "$app" -no-open > said.txt 2>&1 & pid=$!
+          for i in $(seq 20); do curl -sf -o /dev/null http://localhost:8080/ && break; sleep 1; done
+          cat said.txt
+          curl -sf http://localhost:8080/ | grep -q TT_LOCAL
+          curl -sf http://localhost:8080/game.js -o /dev/null
+          curl -skf https://localhost:8443/lan.json
+          kill $pid
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: offline-download }
+      - run: |
+          gh release view offline >/dev/null 2>&1 || gh release create offline --title "Tin Tread offline" --target "$GITHUB_SHA" --notes "The newest build of the game to play without internet. Unzip it and read the note inside."
+          gh release upload offline *.zip --clobber

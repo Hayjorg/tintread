@@ -4,7 +4,9 @@
 const COLS = 22, ROWS = 16, C = 40, W = COLS * C, H = ROWS * C, TAU = Math.PI * 2, RIM = 16;
 // Set after the first publish so the phone panel can show a QR code of this page.
 const INSIDE_CLAUDE = !!(window.claude && window.claude.use);
-const PAGE_URL = (!INSIDE_CLAUDE && location.protocol === 'https:') ? location.origin + location.pathname : 'https://hayjorg.github.io/tintread/';
+// The downloadable version: the program in offline/ serves this page and passes phone messages over local wifi.
+const LOCAL = !!window.TT_LOCAL;
+let PAGE_URL = (!INSIDE_CLAUDE && location.protocol === 'https:') ? location.origin + location.pathname : 'https://hayjorg.github.io/tintread/';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -1139,6 +1141,38 @@ $('bBeRemote').addEventListener('click', () => startRemoteUI());
     catch (e) { if (e && e.code !== 'declined') flash('This view cannot save files. Open the page in a browser on your computer to download it.'); }
   });
 })();
+/* ---------- Play offline: saved by the browser, as one file, or the program in offline/ ---------- */
+if (!INSIDE_CLAUDE && !LOCAL && /^http/.test(location.protocol)) {
+  $('bOffline').hidden = false;
+  $('bOffline').addEventListener('click', () => { $('offline').hidden = false; });
+  $('bOfflineClose').addEventListener('click', () => { $('offline').hidden = true; });
+  $('bOneFile').addEventListener('click', async () => {
+    try {
+      const url = URL.createObjectURL(new Blob([await oneFile()], { type: 'text/html' })), a = document.createElement('a');
+      a.href = url; a.download = 'tin-tread.html'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      flash('Saved. Open tin-tread.html from your downloads any time, no internet needed.');
+    } catch (e) { flash('Could not put the file together. Check the internet connection and try again.'); }
+  });
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'saved') $('swState').textContent = 'Saved: this page now also opens without internet.'; });
+    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => reg.active.postMessage('save')).catch(() => {});
+  }
+}
+// The whole game as one page: scripts and fonts are placed inside it.
+async function oneFile() {
+  const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r; };
+  let page = await (await get('./')).text();
+  page = page.replace(/<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n?/g, '');
+  for (const [tag, src] of [...page.matchAll(/<script src="([^"]+)"><\/script>/g)]) {
+    const js = (await (await get(src)).text()).replace(/<\/script/gi, '<\\/script');
+    page = page.replace(tag, () => '<script>' + js + '</' + 'script>');
+  }
+  for (const [tag, src] of [...page.matchAll(/url\((fonts\/[^)]+)\)/g)]) {
+    let bin = ''; for (const b of new Uint8Array(await (await get(src)).arrayBuffer())) bin += String.fromCharCode(b);
+    page = page.replace(tag, () => `url(data:font/woff2;base64,${btoa(bin)})`);
+  }
+  return page;
+}
 function toTitle() { G.paused = false; loadLevel(0); setPhase('title'); renderLobby(); }
 let flashT = null;
 function flash(msg) { const f = $('flash'); f.textContent = msg; f.hidden = false; clearTimeout(flashT); flashT = setTimeout(() => { f.hidden = true; }, 4200); }
@@ -1161,6 +1195,7 @@ const BROKERS = window.TT_BROKERS || (window.TT_BROKER ? [{ url: window.TT_BROKE
 // Our own relay: a WebSocket room per code on Cloudflare's edge (Workers + Durable Objects, free plan). Much quicker than the public brokers.
 const ROOM_RELAY = window.TT_ROOM !== undefined ? window.TT_ROOM : 'wss://tintread-relay.crux-hayjorg.workers.dev';
 function relay(onMsg, onState) {
+  if (LOCAL) return httpRoom(onMsg, onState);
   const cs = BROKERS.map(b => miniMqtt(b.url, onMsg, onState, b));
   if (ROOM_RELAY) cs.unshift(wsRoom(ROOM_RELAY, onMsg, onState));
   return { sub(t) { cs.forEach(c => c.sub(t)); }, pub(t, m) { if (ROOM_RELAY && cs[0].up) { cs[0].pub(t, m); return; } cs.forEach(c => c.pub(t, m)); }, get up() { return cs.some(c => c.up); }, get fast() { return !!(ROOM_RELAY && cs[0].up); }, close() { cs.forEach(c => c.close()); } };
@@ -1221,11 +1256,45 @@ function wsRoom(base, onMsg, onState) {
     close() { stop = true; clearInterval(ping); try { ws && ws.close(); } catch (e) {} }
   };
 }
+// The offline program's room: messages arrive as server-sent events and leave as small POSTs, one at a time so
+// they stay in order. While one is on its way, a newer controller update replaces the one still waiting.
+function httpRoom(onMsg, onState) {
+  const id = Math.random().toString(36).slice(2, 12).padEnd(6, '0'), subs = new Set(), queue = [];
+  let es = null, up = false, stop = false, code = '', busy = false;
+  const url = () => `room/${code}/${id}`, isPad = m => m.startsWith('{"k":"pad"') && !m.includes('"st":1');
+  function open() {
+    if (!code || stop) return;
+    es = new EventSource(url());
+    es.onopen = () => { up = true; onState && onState(true); };
+    es.onmessage = e => { try { const o = JSON.parse(e.data); if (subs.has(o.t)) onMsg(o.t, o.m); } catch (er) {} };
+    es.onerror = () => { up = false; onState && onState(false); if (es.readyState === 2) { es.close(); setTimeout(open, 1000); } };
+  }
+  async function pump() {
+    if (busy) return; busy = true;
+    while (queue.length && !stop) {
+      const [t, m] = queue.shift(), ac = new AbortController(), tm = setTimeout(() => ac.abort(), 2000);
+      try { await fetch(url(), { method: 'POST', body: JSON.stringify({ t, m }), signal: ac.signal }); } catch (e) {}
+      clearTimeout(tm);
+    }
+    busy = false;
+  }
+  return {
+    sub(t) { subs.add(t); const c = (t.split('/')[2] || '').toUpperCase(); if (c && c !== code) { code = c; if (es) es.close(); up = false; open(); } },
+    pub(t, m) {
+      if (!up) return;
+      const last = queue[queue.length - 1];
+      if (last && isPad(m) && isPad(last[1])) last[1] = m; else if (queue.length < 40) queue.push([t, m]);
+      pump();
+    },
+    get up() { return up; }, get fast() { return up; },
+    close() { stop = true; if (es) es.close(); }
+  };
+}
 // Keep PeerJS's free TURN servers: they carry the direct link when a home router blocks phone-to-laptop traffic.
 const PEER_OPTS = { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
   { urls: ['turn:us-0.turn.peerjs.com:3478', 'turn:eu-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }], sdpSemantics: 'unified-plan' } };
 // Our own direct link: WebRTC set up through our relay, so it works even when PeerJS's signal server can't be reached.
-const RTC_CFG = (window.TT_PEER_OPTS && window.TT_PEER_OPTS.config) || PEER_OPTS.config;
+const RTC_CFG = LOCAL ? { iceServers: [] } : (window.TT_PEER_OPTS && window.TT_PEER_OPTS.config) || PEER_OPTS.config;
 const gatherDone = (pc, ms) => new Promise(r => { if (pc.iceGatheringState === 'complete') return r(); const t = setTimeout(r, ms); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); });
 const SIG_PART = 900; // our relay takes small messages, so SDP goes in parts
 function sigParts(base, sdp) { const n = Math.ceil(sdp.length / SIG_PART); return Array.from({ length: n }, (_, i) => Object.assign({ n: i, of: n, sdp: sdp.slice(i * SIG_PART, (i + 1) * SIG_PART) }, base)); }
@@ -1259,12 +1328,13 @@ async function phoneRtc(code) {
 }
 const RELAY_GAP = +(location.search.match(/gap=(\d+)/) || [])[1] || 80;
 const NO_DIRECT = /relayonly/.test(location.search); // test switch: skip the direct link
+const USE_PEER = !!window.Peer && !NO_DIRECT && !LOCAL; // PeerJS meets on an internet server
 const topic = (code, k) => `tintread/v1/${code}/${k}`;
 
 // Ways to pair: the Claude page's live room, or (when hosted on its own site) a PeerJS link.
 const RX = []; // when each fire press reached this screen, for the delay test
 let peer = null, mq = null; const conns = new Set();
-function netState() { const ok = (mq && mq.up) || (peer && peer.open); $('pState').textContent = ok ? 'Ready for phones.' : 'Connecting to the pairing server…'; }
+function netState() { const ok = (mq && mq.up) || (peer && peer.open); $('pState').textContent = ok ? 'Ready for phones.' : LOCAL ? 'Connecting to the Tin Tread program. Is its window still open?' : 'Connecting to the pairing server…'; }
 function tvSend(obj) {
   if (sub) { try { sub.emit('tv', obj); } catch (e) {} }
   if (mq) mq.pub(topic(roomCode, 'tv'), JSON.stringify(obj));
@@ -1287,7 +1357,7 @@ async function initTV(code) {
     () => netState());
   mq.sub(topic(roomCode, 'pad'));
   netState();
-  if (!window.Peer || NO_DIRECT) return;
+  if (!USE_PEER) return;
   try { if (peer) peer.destroy(); } catch (e) {}
   peer = new window.Peer('tintread-tv-' + roomCode.toLowerCase(), window.TT_PEER_OPTS || PEER_OPTS);
 
@@ -1350,20 +1420,32 @@ const SITE = 'https://hayjorg.github.io/tintread/';
 function openPhonePanel() {
   $('phones').hidden = false;
   if (INSIDE_CLAUDE) { document.body.classList.add('inclaude'); }
-  else if (!sub && !peer) initTV();
+  else if (!sub && !peer && !mq) initTV();
+  if (LOCAL) lanAddress(); else showAddress();
+  renderPhoneList();
+}
+function showAddress() {
   const q = $('pQR');
-  if (PAGE_URL && window.qrcode && q && !q.dataset.done) {
+  if (PAGE_URL && window.qrcode && q && q.dataset.done !== PAGE_URL) {
     try {
       const qr = window.qrcode(0, 'M'); qr.addData(PAGE_URL); qr.make();
       const n = qr.getModuleCount(), cs = 5, pad = 4 * cs; q.width = q.height = n * cs + pad * 2;
       const c = q.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, q.width, q.height); c.fillStyle = '#111';
       for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) c.fillRect(pad + k * cs, pad + r * cs, cs, cs);
-      q.dataset.done = '1'; q.hidden = false;
+      q.dataset.done = PAGE_URL; q.hidden = false;
     } catch (e) { q.hidden = true; }
   }
-  if (PAGE_URL) { $('pUrl').textContent = PAGE_URL; const a = document.querySelector('.addr'); if (a) a.textContent = PAGE_URL.replace(/^https:\/\//, ''); }
-  renderPhoneList();
+  if (PAGE_URL) { $('pUrl').textContent = PAGE_URL; const a = document.querySelector('.addr'); if (a) a.textContent = PAGE_URL.replace(/^https?:\/\//, '').replace(/#.*/, ''); }
 }
+// Offline: phones open this computer's own address, which changes with the wifi, so ask while the panel is open.
+const lan = () => fetch('lan.json', { cache: 'no-store' }).then(r => r.json());
+async function lanAddress() {
+  let ip = null, port = 0; try { const l = await lan(); ip = l.ips[0]; port = l.http; } catch (e) {}
+  PAGE_URL = ip ? `http://${ip}:${port}/#remote=${roomCode}` : '';
+  $('pStep1').textContent = ip ? 'Put each phone on the same wifi or hotspot as this computer. The internet can be off. Then scan the QR code, or type the address below.' : 'Join a wifi network or a phone hotspot on this computer first. It does not need internet.';
+  if (ip) showAddress(); else { $('pQR').hidden = true; document.querySelector('.addr').textContent = 'No wifi yet'; }
+}
+if (LOCAL) setInterval(() => { if (!$('phones').hidden) lanAddress(); }, 3000);
 
 /* ---------- The phone controller screen ---------- */
 const R = { id: '', code: '', slot: 0, x: 0.6, y: 0.5, mx: 0, my: 0, f: 0, m: 0, p: 0, st: 0, gyro: false, gotMotion: false, sens: 1, claimed: false, lastTv: 0, timer: null, sub: null, flat: true };
@@ -1375,7 +1457,11 @@ function startRemoteUI(resume) {
   if (!R.id) R.id = 'p' + Math.random().toString(36).slice(2, 10);
   const saved = store.get('remote', null);
   if (saved && Date.now() - saved.t < 30 * 60 * 1000) { $('rCode').value = saved.code || ''; R.slot = saved.slot === 1 ? 1 : 0; R.sens = saved.sens || 1; $('rSens').value = R.sens; }
+  // a link from the offline version carries the code; one from this phone's own plain page also carries who it is, so it keeps its tank
+  const h = location.hash.match(/^#remote=([A-Z]{4})(?:-([01])-([a-z0-9]{2,20})-(\d+)-(\d+)-(\d+))?$/);
+  if (h) { $('rCode').value = h[1]; if (h[3]) { R.slot = +h[2]; R.id = h[3]; R.f = +h[4]; R.m = +h[5]; R.p = +h[6]; history.replaceState(null, '', '#remote=' + h[1]); } }
   markSlot();
+  if (h && h[3]) { connectRemote(); return; }
   if (resume === 'reload' && saved && saved.code) connectRemote();
 }
 function markSlot() { for (const b of document.querySelectorAll('#rSlots button')) b.classList.toggle('on', +b.dataset.s === R.slot); document.documentElement.style.setProperty('--rc', PCOL[R.slot].body); }
@@ -1416,7 +1502,7 @@ async function connectRemote() {
       if (R.mq) R.mq.close();
       R.mq = relay((t, m) => { if (t === topic(code, 'tv')) { try { onTv(JSON.parse(m)); } catch (e) {} } });
       R.mq.sub(topic(code, 'tv'));
-      if (window.Peer && !NO_DIRECT) {
+      if (USE_PEER) {
         try { if (R.peer) R.peer.destroy(); } catch (e) {}
         R.peer = new window.Peer(window.TT_PEER_OPTS || PEER_OPTS);
         const link = () => {
@@ -1456,11 +1542,11 @@ function sendPad(force) {
   const pc = R.conn && R.conn.peerConnection;
   if (pc) R.lastIce = pc.iceConnectionState; else if (!(R.peer && R.peer.open)) R.lastIce = R.peer && R.peer.destroyed ? 'closed' : 'no signal server';
   const ice = (R.lastIce2 && R.lastIce2 !== 'new' ? R.lastIce2 : R.lastIce) || 'starting', direct2 = directOpen();
-  const lag = R.rtt ? ` · ${Math.round(R.rtt / 2)} ms ${direct2 ? 'direct' : (R.mq && R.mq.fast ? 'fast relay' : 'relay') + ' (direct link: ' + ice + ')'}` : '';
+  const lag = R.rtt ? ` · ${Math.round(R.rtt / 2)} ms ${direct2 ? 'direct' : LOCAL ? 'wifi' : (R.mq && R.mq.fast ? 'fast relay' : 'relay') + ' (direct link: ' + ice + ')'}` : '';
   if (R.conn && !R.conn.open && now() - (R.connT || 0) > 9000 && R.peer && !R.peer.destroyed) { try { R.conn.close(); } catch (e) {} R.conn = null; if (R.peer.open && R.link) R.link(); R.connT = now(); }
   $('rHint').hidden = false;
-  if (R.rtt && !directOpen() && !R.gyro) $('rHint').textContent = R.mq && R.mq.fast ? 'On the fast relay. Same wifi as the big screen, with any VPN off, can be quicker still.' : `On the backup relay (direct link: ${ice}). If a VPN is on, on this phone or the big screen, turn it off and reload; it blocks the quick direct link.`;
-  $('rStat').textContent = ok ? (R.claimed ? `Player ${R.slot + 1} · connected to code ${R.code}${lag}` : 'Connected, joining…') : waitLong ? `Can't find code ${R.code}. Open ${INSIDE_CLAUDE ? 'hayjorg.github.io/tintread' : 'this same site'} on the big screen and check the code there.` : `Looking for the big screen with code ${R.code}…`;
+  if (R.rtt && !directOpen() && !R.gyro && !LOCAL) $('rHint').textContent = R.mq && R.mq.fast ? 'On the fast relay. Same wifi as the big screen, with any VPN off, can be quicker still.' : `On the backup relay (direct link: ${ice}). If a VPN is on, on this phone or the big screen, turn it off and reload; it blocks the quick direct link.`;
+  $('rStat').textContent = ok ? (R.claimed ? `Player ${R.slot + 1} · connected to code ${R.code}${lag}` : 'Connected, joining…') : waitLong && LOCAL ? `Can't find code ${R.code}. Check that Tin Tread is still open on the computer and this phone is on the same wifi.` : waitLong ? `Can't find code ${R.code}. Open ${INSIDE_CLAUDE ? 'hayjorg.github.io/tintread' : 'this same site'} on the big screen and check the code there.` : `Looking for the big screen with code ${R.code}…`;
   if (ok) R.since = now();
   $('rStat').classList.toggle('good', ok && R.claimed);
   const dot = $('rDot'); dot.style.left = (R.x * 100) + '%'; dot.style.top = (R.y * 100) + '%';
@@ -1549,6 +1635,7 @@ function onCamFix(f) {
   if (fresh) { CAM.ox = CAM.tx = tx; CAM.oy = CAM.ty = ty; } else { CAM.tx += (tx - CAM.tx) * 0.6; CAM.ty += (ty - CAM.ty) * 0.6; }
 }
 async function setCam(on) {
+  if (on && needsSecure()) return;
   if (!on) { R.cam = false; try { CAM.on && CAM.on.stop(); } catch (e) {} CAM.on = null; markCam(); return; }
   $('rCam').textContent = 'Camera aim: starting…';
   try {
@@ -1586,10 +1673,20 @@ $('rPauseB').addEventListener('click', () => openMenu(false));
 $('rFlipX').addEventListener('click', () => { R.flipX = !R.flipX; markFlip(); });
 $('rFlipY').addEventListener('click', () => { R.flipY = !R.flipY; markFlip(); });
 markFlip();
+// Offline, the phone first opens a plain http page, where browsers hold back motion and camera. Offer the https one.
+function needsSecure() {
+  if (!LOCAL || window.isSecureContext) return false;
+  openMenu(false); $('rSecure').hidden = false;
+  lan().then(l => { $('rSecureGo').href = `https://${location.hostname}:${l.https}/#remote=${R.code}`; }).catch(() => {});
+  return true;
+}
+$('rSecureGo').addEventListener('click', e => { const a = e.currentTarget; if (!a.href) { e.preventDefault(); return; } a.href = a.href.replace(/#.*/, '') + `#remote=${R.code}-${R.slot}-${R.id}-${R.f}-${R.m}-${R.p}`; });
+$('rSecureNo').addEventListener('click', () => { $('rSecure').hidden = true; });
 let motionOn = false;
 function listenMotion() { if (motionOn) return; motionOn = true; addEventListener('deviceorientation', onOrient); startSensor(); }
 $('rGyro').addEventListener('click', async () => {
   if (R.gyro) { R.gyro = false; $('rGyro').textContent = 'Point with phone: off'; $('rGyro').classList.remove('on'); return; }
+  if (needsSecure()) return;
   listenMotion();
   try {
     const perm = INSIDE_CLAUDE ? await window.claude.use('permissions') : null;
@@ -1621,8 +1718,8 @@ function boot(data) {
   if (data.phase === 'play' && Number.isInteger(data.level) && LEVELS[data.level]) { G.lives = data.lives || 4; G.startTime = now(); loadLevel(data.level); setPhase('intro'); }
   const saved = store.get('remote', null);
   const reload = saved && saved.gyro && Date.now() - saved.t < 3 * 60 * 1000;
-  if (location.hash === '#remote' || reload) { if (saved) { saved.gyro = false; store.set('remote', saved); } startRemoteUI(reload ? 'reload' : false); }
-  if (!INSIDE_CLAUDE && window.Peer && !document.body.classList.contains('remote')) initTV(roomCode);
+  if (/^#remote\b/.test(location.hash) || reload) { if (saved) { saved.gyro = false; store.set('remote', saved); } startRemoteUI(reload ? 'reload' : false); }
+  if (!INSIDE_CLAUDE && (window.Peer || LOCAL) && !document.body.classList.contains('remote')) initTV(roomCode);
   requestAnimationFrame(frame);
 }
 const hot = window.claude && window.claude.hot;
@@ -1630,5 +1727,5 @@ if (hot && hot.snapshot) hot.snapshot(() => ({ code: roomCode, level: G.level, l
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 
 // test hooks
-window.__tt = { rtcs, phoneAim, oneEuro, VIEW, R, P, CAM, onCamFix, camWanted, camLayout, loadAimCam, pointAt, pointCenter, matFromEuler, matFromQuat, onOrient, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
+window.__tt = { rtcs, phoneAim, oneEuro, VIEW, R, P, CAM, onCamFix, camWanted, camLayout, loadAimCam, oneFile, pointAt, pointCenter, matFromEuler, matFromQuat, onOrient, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
 }
