@@ -1,6 +1,6 @@
 # Tin Tread
 
-An original top-down tin-toy tank game for one or two players on one screen. Point to aim, press to fire, drive with a stick or keys, and drop mines. Shells bounce off walls. 30 levels in five worlds: Sandbox, Back garden, Ice rink, Toy factory and Lights out.
+An original top-down tin-toy tank game for one or two players on one screen. Point to aim, press to fire, drive with a stick or keys, and drop mines. Shells bounce off walls. 36 levels in six worlds: Sandbox, Back garden, Ice rink, Toy factory, Lights out and Kitchen.
 
 Play: https://hayjorg.github.io/tintread/
 
@@ -11,7 +11,7 @@ Play: https://hayjorg.github.io/tintread/
 - Phone as a pointer: open the site on the phone, tap "Use this phone as a controller", enter the code from the big screen. Point the phone like a TV remote, or drag on the aim pad.
 
 ## Adding a level
-Levels are text maps at the top of game.js; the comment there lists every letter (walls, crates, pits, ice, belts, doors, enemies). Each world has six levels. `npm test` checks every map and has a bot clear it.
+Levels are text maps at the top of game.js; the comment there lists every letter (walls, crates, pits, ice, belts, doors, cake, jelly, frosting, banana peels, hobs, enemies). Each world has six levels. `npm test` checks every map and has a bot clear it.
 
 ## Play offline
 The Play offline button on the title screen has three ways:

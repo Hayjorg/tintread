@@ -18,8 +18,10 @@ const store = {
 const now = () => performance.now();
 
 /* ---------- Levels: 22x16 ----------
-   # wall, x crate, o pit, P/Q players, a-h and k enemies (see LETTER), i ice, < > ^ v conveyor belts,
+   # wall, x crate, o pit, P/Q players, a-h, k, m and t enemies (see LETTER), i ice, < > ^ v conveyor belts,
    | door that starts open, : door that starts closed, S spot where reinforcements arrive.
+   Kitchen: = waffle wall, K cake (shells eat it), J jelly (free bounce), ~ frosting (slow), N banana peel (slip), V veggies (wall), H and Y hobs that take turns lighting
+   (each hob is a 2x2 square of the same letter).
    Optional: tip (shown in the intro), dark (lights out), hp (boss hits),
    waves (reinforcements: sent when `at` or fewer enemies are left, or when the boss is down to `hp` hits). */
 const LEVELS = [
@@ -522,7 +524,7 @@ const LEVELS = [
 '...##............##...',
 '......................',
 'S..........S.........S'] },
- { name: "Overseer's office", tip: 'Final boss: 9 hits, and it calls everyone', dark: true, hp: 9, waves: [{ hp: 7, k: 'bb' }, { hp: 4, k: 'dc' }, { hp: 2, k: 'f' }], map: [
+ { name: "Overseer's office", tip: 'Boss: 9 hits, and it calls everyone', dark: true, hp: 9, waves: [{ hp: 7, k: 'bb' }, { hp: 4, k: 'dc' }, { hp: 2, k: 'f' }], map: [
 '......................',
 '.S..................S.',
 '...###..........###...',
@@ -538,6 +540,110 @@ const LEVELS = [
 '...#..............#...',
 '...###..........###...',
 '.S..................S.',
+'......................'] },
+
+ /* World 6, Kitchen */
+ { name: 'Snack time', tip: 'New: cake. Shells eat through it in two bites', map: [
+'......................',
+'......................',
+'....##....KK....##....',
+'....#.....KK.....#....',
+'..........KK..........',
+'..........KK......b...',
+'......VV..KK..VV......',
+'.P........KK..........',
+'.Q........KK.....a....',
+'......VV..KK..VV......',
+'..........KK......b...',
+'..........KK..........',
+'....#.....KK.....#....',
+'....##....KK....##....',
+'......................',
+'......................'] },
+ { name: 'Jelly mould', tip: 'New: jelly. Shells bounce off it for free', map: [
+'......................',
+'....JJJJ......JJJJ....',
+'......................',
+'..................b...',
+'...JJ....####....JJ...',
+'...J.....#..#.....J...',
+'..............c.......',
+'.P......J.VV.J........',
+'.Q......J.VV.J.....a..',
+'..............c.......',
+'...J.....#..#.....J...',
+'...JJ....####....JJ...',
+'..................b...',
+'......................',
+'....JJJJ......JJJJ....',
+'......................'] },
+ { name: 'Breakfast rush', tip: 'New: sticky frosting, slippery peels and Toasters', map: [
+'......................',
+'......................',
+'....===...~~...===....',
+'....=....~~~~....=....',
+'.........~~~~.....t...',
+'...N....~~~~~~........',
+'......V.~~==~~.V......',
+'.P......~~==~~....b...',
+'.Q......~~==~~....b...',
+'......V.~~==~~.V......',
+'...N....~~~~~~........',
+'.........~~~~.....t...',
+'....=....~~~~....=....',
+'....===...~~...===....',
+'..............N.......',
+'......................'] },
+ { name: 'Hot hobs', tip: 'New: hobs. Get off before they light', map: [
+'......................',
+'......................',
+'...##...HH..YY...##...',
+'...#....HH..YY...#.e..',
+'......................',
+'......VV......VV......',
+'..........HH..........',
+'.P..YY....HH....YY.d..',
+'.Q..YY....KK....YY....',
+'..........HH.......t..',
+'......VV..HH..VV......',
+'......................',
+'...#....YY..HH...#.b..',
+'...##...YY..HH...##...',
+'......................',
+'......................'] },
+ { name: 'Food fight', tip: 'Everyone is hungry: three waves are coming', waves: [{ at: 2, k: 'bbt' }, { at: 1, k: 'dc' }, { at: 1, k: 'the' }], map: [
+'S....................S',
+'....g............g....',
+'..KKKK....JJ....KKKK..',
+'..........JJ..........',
+'....N............N....',
+'.....VV..~~~~..VV.....',
+'.....V..~~~~~~..V.....',
+'........~~P~~~........',
+'........~~~Q~~........',
+'.....V..~~~~~~..V.....',
+'.....VV..~~~~..VV.....',
+'....N............N....',
+'..........JJ..........',
+'..KKKK....JJ....KKKK..',
+'...b..............b...',
+'S....................S'] },
+ { name: 'The Head Chef', tip: 'Boss: 7 hits. A lit hob burns the Chef too', hp: 7, waves: [{ hp: 5, k: 'bb' }, { hp: 3, k: 'td' }], map: [
+'......................',
+'.S..................S.',
+'....==..JJ..JJ..==....',
+'....=............=....',
+'......................',
+'.......HH....YY.......',
+'...V...HH....YY...V...',
+'.P........KK..........',
+'.Q........KK....m.....',
+'...V...YY....HH...V...',
+'.......YY....HH.......',
+'......................',
+'....=............=....',
+'....==..JJ..JJ..==....',
+'.S.........N........S.',
 '......................'] }
 ];
 // Worlds: six levels each, with their own look and key for the music.
@@ -551,7 +657,9 @@ const WORLDS = [
   { name: 'Toy factory', key: -2, bg: '#17171b', rim: ['#3a3d45', '#565b66'], floor: ['#c3c2bb', '#b9b8b0'], speck: ['rgba(70,70,75,.14)', 'rgba(255,255,255,.25)'], mark: '70,68,65', shadow: 'rgba(30,30,35,.3)',
     wall: 'plate', w: ['#d9a62e', '#8f6714', '#b8871c', 'rgba(255,250,210,.3)'], pit: ['#8d8c86', '#33333a', '#101014'] },
   { name: 'Lights out', key: -4, bg: '#0c0a14', rim: ['#2c2440', '#43375f'], floor: ['#b9a7c9', '#b09dc1'], speck: ['rgba(70,45,100,.14)', 'rgba(255,240,255,.2)'], mark: '75,55,95', shadow: 'rgba(35,20,55,.32)',
-    wall: 'brick', w: ['#7a5a9e', '#47315f', '#634784', 'rgba(255,230,255,.18)'], pit: ['#8d7aa0', '#2f2340', '#0f0a16'] }
+    wall: 'brick', w: ['#7a5a9e', '#47315f', '#634784', 'rgba(255,230,255,.18)'], pit: ['#8d7aa0', '#2f2340', '#0f0a16'] },
+  { name: 'Kitchen', key: 2, food: true, bg: '#1d1512', rim: ['#6e4526', '#a9713f'], floor: ['#f4eedd', '#cfe2d6'], speck: ['rgba(120,100,70,.10)', 'rgba(255,255,255,.5)'], mark: '105,95,75', shadow: 'rgba(70,50,35,.26)',
+    wall: 'choc', w: ['#74452a', '#45240f', '#5a3319', 'rgba(255,225,195,.22)'], pit: ['#c3ccd0', '#6b777d', '#22292d'] }
 ];
 const WORLD_LEN = 6, worldOf = i => WORLDS[Math.min(WORLDS.length - 1, (i / WORLD_LEN) | 0)];
 
@@ -566,9 +674,11 @@ const TYPES = {
   warden:   { name: 'Warden',   body: '#2d2c36', dark: '#121118', trim: '#e9b949', speed: 90, turret: 3.2, cd: 0.8, maxShells: 3, shellSpeed: 275, bounces: 1, aimBounces: 1, mines: 1, mineCd: 7, jitter: 0.02, blind: 0.25 },
   lobber:   { name: 'Lobber',   body: '#7b4b2e', dark: '#432512', trim: '#f2c84b', speed: 0,   turret: 3.0, cd: 3.4, lob: true, maxShells: 0, shellSpeed: 200, bounces: 0, aimBounces: 0, mines: 0, jitter: 0, blind: 0 },
   bulwark:  { name: 'Bulwark',  body: '#6b7f86', dark: '#3b4a50', speed: 40,  turret: 0.75, cd: 2.4, shield: 1.05, maxShells: 1, shellSpeed: 200, bounces: 1, aimBounces: 0, mines: 0, jitter: 0.05, blind: 0.15 },
+  toaster:  { name: 'Toaster',  body: '#c3cdd3', dark: '#56626a', trim: '#e0533a', speed: 38, turret: 1.6, cd: 2.5, twin: true, maxShells: 2, shellSpeed: 200, bounces: 1, aimBounces: 0, mines: 0, jitter: 0.05, blind: 0.15 },
+  chef:     { name: 'Head Chef', body: '#f7f3ea', dark: '#7d6f62', trim: '#e0453a', speed: 52, turret: 2.3, cd: 2.0, spread: 3, volley: true, pies: 5, hp: 7, r: 18, big: 1.25, maxShells: 6, shellSpeed: 215, bounces: 1, aimBounces: 1, mines: 0, jitter: 0.04, blind: 0.1 },
   overseer: { name: 'Overseer', body: '#3f4757', dark: '#1d222c', trim: '#ff6b4a', speed: 58, turret: 2.2, cd: 1.9, spread: 3, hp: 6, r: 18, big: 1.25, maxShells: 6, shellSpeed: 215, bounces: 1, aimBounces: 0, mines: 1, mineCd: 8, jitter: 0.04, blind: 0.2 }
 };
-const LETTER = { a: 'pillbox', b: 'prowler', c: 'ricochet', d: 'comet', e: 'sapper', f: 'warden', g: 'lobber', h: 'bulwark', k: 'overseer' };
+const LETTER = { a: 'pillbox', b: 'prowler', c: 'ricochet', d: 'comet', e: 'sapper', f: 'warden', g: 'lobber', h: 'bulwark', k: 'overseer', m: 'chef', t: 'toaster' };
 const PCOL = [{ body: '#1fa89e', dark: '#0e615c', ring: '#36e0d2' }, { body: '#f08a24', dark: '#9e5310', ring: '#ffb35c' }];
 
 /* ---------- State ---------- */
@@ -592,7 +702,7 @@ const VIEW = { s: 1, ox: 0, oy: 0, dpr: 1 };
 
 /* ---------- Grid helpers ---------- */
 const cellAt = (x, y) => { const c = Math.floor(x / C), r = Math.floor(y / C); if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return 1; return G.grid[r][c]; };
-const shellSolid = (x, y) => { const v = cellAt(x, y); return v === 1 || v === 2 || v === 4; };
+const shellSolid = (x, y) => { const v = cellAt(x, y); return v === 1 || v === 2 || v >= 4; };
 const tankSolidCell = (c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? true : G.grid[r][c] !== 0;
 
 function makeTank(kind, x, y, slot) {
@@ -608,22 +718,38 @@ const slotActive = s => slots[s].type !== 'off';
 function loadLevel(i) {
   const L = LEVELS[i];
   G.level = i; G.freeze = 0; G.grid = []; G.tanks = []; G.shells = []; G.mines = []; G.parts = []; G.marks = []; G.decals = []; G.chain = [];
-  G.lobs = []; G.floor = []; G.doors = []; G.doorT = 0; G.spawns = []; G.coming = []; G.dark = !!L.dark; G.belts = null; G.hasBelts = false;
+  G.lobs = []; G.floor = []; G.doors = []; G.doorT = 0; G.spawns = []; G.coming = []; G.dark = !!L.dark; G.belts = null; G.hasBelts = false; G.look = []; G.cake = {}; G.wob = []; G.hobs = []; G.hobCells = new Set(); G.hobT = 0; G.jelly = {}; G.peels = [];
   G.waves = (L.waves || []).map(w => ({ ...w }));
   for (let r = 0; r < ROWS; r++) {
-    const row = (L.map[r] || '').padEnd(COLS, '.').slice(0, COLS); G.grid.push([]); G.floor.push([]);
+    const row = (L.map[r] || '').padEnd(COLS, '.').slice(0, COLS); G.grid.push([]); G.floor.push([]); G.look.push(row);
     for (let c = 0; c < COLS; c++) {
       const ch = row[c], x = c * C + C / 2, y = r * C + C / 2;
-      G.grid[r].push(ch === '#' ? 1 : ch === 'x' ? 2 : ch === 'o' ? 3 : ch === ':' ? 4 : 0);
-      G.floor[r].push('i<>^v'.includes(ch) ? ch : /[a-zPQ]/.test(ch) && row[c - 1] === 'i' && row[c + 1] === 'i' ? 'i' : ''); // a tank that starts on ice has ice under it
+      G.grid[r].push(ch === '#' || ch === '=' || ch === 'V' ? 1 : ch === 'x' ? 2 : ch === 'o' ? 3 : ch === ':' ? 4 : ch === 'K' ? 5 : ch === 'J' ? 6 : 0);
+      G.floor[r].push('i<>^v~'.includes(ch) ? ch : /[a-zPQ]/.test(ch) && row[c - 1] === 'i' && row[c + 1] === 'i' ? 'i' : /[a-zPQ]/.test(ch) && row[c - 1] === '~' && row[c + 1] === '~' ? '~' : ''); // a tank that starts on ice or frosting has it underneath
       if (ch === '|' || ch === ':') G.doors.push({ r, c, late: ch === ':', shut: ch === ':' ? 1 : 0 });
+      if (ch === 'H' || ch === 'Y') {
+        G.hobCells.add(r * COLS + c);
+        if (!G.hobs.some(h => c - h.c < 2 && c >= h.c && r - h.r < 2)) G.hobs.push({ r, c, x: x + C / 2, y: y + C / 2, late: ch === 'Y', hot: 0 });
+      }
+      if (ch === 'N') G.peels.push({ x, y, a: rnd(0, TAU) });
       if (ch === 'S') G.spawns.push([x, y]);
       if (ch === 'P' || ch === 'Q') { const s = ch === 'P' ? 0 : 1; if (slotActive(s)) G.tanks.push(makeTank('player', x, y, s)); }
       else if (LETTER[ch]) { const tk = makeTank(LETTER[ch], x, y); if (L.hp && tk.t.hp) tk.hp = tk.maxHp = L.hp; G.tanks.push(tk); }
     }
   }
+  nameJelly();
   G.dirty = true; syncSeen();
   for (const tk of G.tanks) if (tk.side === 0) { const p = padState[padIndexFor(tk.slot)]; if (p) { p.cx = tk.x + 160; p.cy = tk.y; } }
+}
+// Every separate blob of jelly gets its own flavour.
+function nameJelly() {
+  let n = 0;
+  for (let i = 0; i < COLS * ROWS; i++) {
+    if (G.grid[(i / COLS) | 0][i % COLS] !== 6 || G.jelly[i] != null) continue;
+    const q = [i]; G.jelly[i] = n;
+    while (q.length) { const k = q.pop(), c = k % COLS, r = (k / COLS) | 0; for (const [a, b] of [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]]) if (a >= 0 && b >= 0 && a < COLS && b < ROWS && G.grid[b][a] === 6 && G.jelly[b * COLS + a] == null) { G.jelly[b * COLS + a] = n; q.push(b * COLS + a); } }
+    n++;
+  }
 }
 // A player who joins in the middle of a level gets a tank right away at their start spot.
 function ensurePlayerTank(s) {
@@ -780,11 +906,13 @@ function fire(tk) {
   if (tk.cd > 0 || tk.shellsOut >= t.maxShells) return false;
   const ca = Math.cos(tk.ta), sa = Math.sin(tk.ta), bx = tk.x + ca * 24, by = tk.y + sa * 24;
   tk.cd = t.cd;
-  if (shellSolid(bx, by)) { puff(bx, by, 4); sfx('fizz'); return false; }
+  if (shellSolid(bx, by)) { if (cellAt(bx, by) === 5) { biteCake(bx, by); tk.recoil = 1; if (pidOf(tk)) tvSend({ k: 'fx', id: pidOf(tk), e: 'shot', n: ++shotN }); return true; } puff(bx, by, 4); sfx('fizz'); return false; }
   for (let i = 0, n = t.spread || 1; i < n; i++) {
     const a = tk.ta + (i - (n - 1) / 2) * 0.24;
-    G.shells.push({ x: bx, y: by, vx: Math.cos(a) * t.shellSpeed, vy: Math.sin(a) * t.shellSpeed, b: t.bounces, owner: tk, age: 0, fast: !!t.fast, trail: [] });
-    tk.shellsOut++;
+    for (const o of t.twin ? [-7, 7] : [0]) {
+      G.shells.push({ x: bx - sa * o, y: by + ca * o, vx: Math.cos(a) * t.shellSpeed, vy: Math.sin(a) * t.shellSpeed, b: t.bounces, owner: tk, age: 0, fast: !!t.fast, volley: !!t.volley, trail: [] });
+      tk.shellsOut++;
+    }
   }
   tk.recoil = 1;
   if (tk.side === 0) { move(tk, -ca * 2.5, -sa * 2.5); G.shake = Math.min(16, G.shake + 1.6); tk.fireT = G.t; }
@@ -794,8 +922,27 @@ function fire(tk) {
   if (pidOf(tk)) tvSend({ k: 'fx', id: pidOf(tk), e: 'shot', n: ++shotN }); // the shooter's phone kicks
   return true;
 }
-function killShell(i, fx) { const s = G.shells[i]; s.owner.shellsOut = Math.max(0, s.owner.shellsOut - 1); G.shells.splice(i, 1); if (fx) puff(s.x, s.y, 6); }
+// Kitchen shells are squirts of sauce, so they leave a splat where they land.
+function splat(s) {
+  addDecal({ k: 'sauce', x: s.x, y: s.y, r: rnd(5, 8), a: rnd(0, TAU), col: sauceOf(s)[0] });
+  const n = G.decals.filter(d => d.k === 'sauce').length; if (n > 50) G.decals.splice(G.decals.findIndex(d => d.k === 'sauce'), 1);
+}
+// Mustard for the players, ketchup for enemies, hot sauce for fast shells, mayo for the Chef: [fill, edge, shine]
+const sauceOf = s => s.owner.side === 0 ? ['#ffc81f', '#8a5a00', '#fff3b8'] : s.fast ? ['#ff5a1a', '#7d1c00', '#ffd08a'] : s.owner.kind === 'chef' ? ['#fffbe8', '#6d5b3f', '#ffffff'] : ['#e02a26', '#6d0b0d', '#ffb3a8'];
+function killShell(i, fx) { const s = G.shells[i]; if (fx && worldOf(G.level).food && s.owner.kind !== 'toaster') splat(s); s.owner.shellsOut = Math.max(0, s.owner.shellsOut - 1); G.shells.splice(i, 1); if (fx) puff(s.x, s.y, 6); }
 let lastBounceSfx = 0;
+// Cake stops a shell but loses a bite; the second bite finishes it. Jelly bounces a shell without using up its bounce.
+const JELLY_MAX = 4;
+function crumbs(x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(30, 140); G.parts.push({ k: 'chip', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rnd(0.4, 0.9), size: rnd(3, 7), col: ['#f3cf8e', '#fff6e6', '#f07ba0'][i % 3], rot: rnd(0, TAU) }); } }
+function biteCake(x, y) {
+  const c = Math.floor(x / C), r = Math.floor(y / C), k = r * COLS + c; G.cake[k] = (G.cake[k] || 0) + 1;
+  if (G.cake[k] > 1) G.grid[r][c] = 0;
+  patchCell(r, c); crumbs(x, y, 9); sfx('munch');
+}
+function wobble(x, y) {
+  const c = Math.floor(x / C), r = Math.floor(y / C); G.wob = G.wob.filter(w => w.c !== c || w.r !== r); G.wob.push({ r, c, t: G.t });
+  if (G.t - lastBounceSfx > 0.05) { sfx('boing'); lastBounceSfx = G.t; }
+}
 function updateShells(dt) {
   const S = G.shells;
   for (let i = S.length - 1; i >= 0; i--) {
@@ -805,9 +952,12 @@ function updateShells(dt) {
     for (let k = 0; k < steps && !dead; k++) {
       const nx = s.x + s.vx * dt / steps, ny = s.y + s.vy * dt / steps;
       if (shellSolid(nx, ny)) {
-        if (s.b <= 0) { dead = true; break; }
+        const hit = cellAt(nx, ny), jelly = hit === 6 && (s.j || 0) < JELLY_MAX;
+        if (hit === 5) { biteCake(nx, ny); dead = true; break; }
+        if (!jelly && s.b <= 0) { dead = true; break; }
         const hx = shellSolid(nx, s.y), hy = shellSolid(s.x, ny);
         if (!hx && !hy) { s.vx = -s.vx; s.vy = -s.vy; } else { if (hx) s.vx = -s.vx; if (hy) s.vy = -s.vy; }
+        if (jelly) { s.j = (s.j || 0) + 1; wobble(nx, ny); continue; }
         s.b--; sparks(s.x, s.y, 4);
         if (G.t - lastBounceSfx > 0.05) { sfx('bounce'); lastBounceSfx = G.t; }
         continue;
@@ -833,7 +983,7 @@ function updateShells(dt) {
   }
   // shell vs shell
   for (let i = S.length - 1; i >= 0; i--) for (let j = i - 1; j >= 0; j--) {
-    const a = S[i], b = S[j]; if (!a || !b) continue;
+    const a = S[i], b = S[j]; if (!a || !b || (a.volley && a.owner === b.owner && a.age < 0.6)) continue;
     if ((a.x - b.x) ** 2 + (a.y - b.y) ** 2 < 81) { puff((a.x + b.x) / 2, (a.y + b.y) / 2, 8); sfx('clink'); killShell(i, false); killShell(j, false); i--; break; }
   }
 }
@@ -878,18 +1028,48 @@ function updateDoors(dt) {
   }
   if (swung) sfx('door');
 }
+// Hobs: off, a warning glow, then flames. The two kinds take turns.
+const HOB_OFF = 3.4, HOB_WARN = 1.3, HOB_ON = 1.8, HOB_T = HOB_OFF + HOB_WARN + HOB_ON, HOB_R = 35;
+function hobState(h) { const p = (G.hobT + (h.late ? HOB_T / 2 : 0)) % HOB_T; return p < HOB_OFF ? 0 : p < HOB_OFF + HOB_WARN ? 1 : 2; }
+function updateHobs(dt) {
+  if (!G.hobs.length) return;
+  G.hobT += dt; let lit = false;
+  for (const h of G.hobs) {
+    const st = hobState(h); if (st === 2 && h.st !== 2) lit = true; h.st = st;
+    h.hot += clamp((st ? 1 : 0) - h.hot, -dt * 0.9, dt * 1.5);
+    if (st !== 2) continue;
+    for (const tk of G.tanks) if (tk.alive && Math.hypot(tk.x - h.x, tk.y - h.y) < HOB_R) {
+      if (tk.maxHp > 1) { if (G.t - (tk.burnT ?? -9) < HOB_ON) continue; tk.burnT = G.t; } // a boss loses one hit each time a hob lights
+      killTank(tk, null);
+    }
+    for (const m of G.mines) if (Math.hypot(m.x - h.x, m.y - h.y) < HOB_R) m.fuse = Math.min(m.fuse, m.t);
+  }
+  if (lit) sfx('sizzle');
+}
+// A banana peel sends a tank skidding the way it was going. Each peel works once.
+const SLIP_T = 0.75;
+function updatePeels() {
+  for (let i = G.peels.length - 1; i >= 0; i--) {
+    const p = G.peels[i], tk = G.tanks.find(t => t.alive && t.t.speed > 0 && !(t.slip > 0) && Math.hypot(t.x - p.x, t.y - p.y) < 19 && Math.hypot(t.vx, t.vy) > 15);
+    if (!tk) continue;
+    const v = Math.hypot(tk.vx, tk.vy); tk.slip = SLIP_T; tk.sx = tk.vx / v * 230; tk.sy = tk.vy / v * 230; G.peels.splice(i, 1); sfx('slip');
+    for (let k = 0; k < 6; k++) { const a = rnd(0, TAU), q = rnd(60, 150); G.parts.push({ k: 'chip', x: p.x, y: p.y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, life: 0, max: 0.7, size: rnd(4, 8), col: '#ffd84a', rot: a }); }
+  }
+}
 // Belts carry tanks and mines. On ice, a tank's speed only slowly follows where it wants to go.
-const BELT = { '<': [-1, 0], '>': [1, 0], '^': [0, -1], v: [0, 1] }, BELT_V = 46;
+const BELT = { '<': [-1, 0], '>': [1, 0], '^': [0, -1], v: [0, 1] }, BELT_V = 46, STICKY = 0.45;
 const floorAt = (x, y) => { const r = G.floor[Math.floor(y / C)]; return (r && r[Math.floor(x / C)]) || ''; };
 function floorEffects(tk, ox, oy, dt) {
   const f = floorAt(tk.x, tk.y);
-  if (f === 'i') {
-    const grip = 1 - Math.exp(-(tk.side === 0 ? 2.6 : 5) * dt), px = tk.x, py = tk.y;
+  if (tk.slip > 0) tk.slip -= dt;
+  if (f === 'i' || tk.slip > 0) {
+    const grip = 1 - Math.exp(-(tk.slip > 0 ? 1.2 : tk.side === 0 ? 2.6 : 5) * dt), px = tk.x, py = tk.y;
     tk.sx += ((px - ox) / dt - tk.sx) * grip; tk.sy += ((py - oy) / dt - tk.sy) * grip;
     tk.x = ox; tk.y = oy; move(tk, tk.sx * dt, tk.sy * dt);
   }
+  if (f === '~') { tk.x = ox + (tk.x - ox) * STICKY; tk.y = oy + (tk.y - oy) * STICKY; collideWalls(tk); }
   if (tk.t.speed > 0 && BELT[f]) move(tk, BELT[f][0] * BELT_V * dt, BELT[f][1] * BELT_V * dt);
-  tk.sx = clamp((tk.x - ox) / dt, -220, 220); tk.sy = clamp((tk.y - oy) / dt, -220, 220);
+  tk.sx = clamp((tk.x - ox) / dt, -230, 230); tk.sy = clamp((tk.y - oy) / dt, -230, 230);
 }
 // Reinforcements: a marked spot first, then the tank.
 function updateWaves(dt) {
@@ -915,8 +1095,8 @@ function explode(x, y, R, by) {
   addDecal({ k: 'scorch', x, y, r: R * 0.7 });
   for (const tk of G.tanks) if (tk.alive && Math.hypot(tk.x - x, tk.y - y) < R + tk.r * 0.4) killTank(tk, by);
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    if (G.grid[r][c] !== 2) continue;
-    if (Math.hypot(c * C + C / 2 - x, r * C + C / 2 - y) < R + 6) { G.grid[r][c] = 0; patchCell(r, c); debris(c * C + C / 2, r * C + C / 2); }
+    if (G.grid[r][c] !== 2 && G.grid[r][c] !== 5) continue;
+    if (Math.hypot(c * C + C / 2 - x, r * C + C / 2 - y) < R + 6) { const cake = G.grid[r][c] === 5; G.grid[r][c] = 0; patchCell(r, c); (cake ? crumbs : debris)(c * C + C / 2, r * C + C / 2, 12); }
   }
   for (let i = G.shells.length - 1; i >= 0; i--) { const s = G.shells[i]; if (Math.hypot(s.x - x, s.y - y) < R) killShell(i, true); }
   for (const m of G.mines) if (Math.hypot(m.x - x, m.y - y) < R + 10 && !G.chain.some(c => c.m === m)) G.chain.push({ m, t: 0.1 });
@@ -947,16 +1127,18 @@ function debris(x, y) { for (let i = 0; i < 12; i++) { const a = rnd(0, TAU), v 
 
 /* ---------- Enemy brains ---------- */
 function trace(sh, a, bounces) {
-  let x = sh.x + Math.cos(a) * 24, y = sh.y + Math.sin(a) * 24, vx = Math.cos(a), vy = Math.sin(a), b = bounces, dist = 0;
+  let x = sh.x + Math.cos(a) * 24, y = sh.y + Math.sin(a) * 24, vx = Math.cos(a), vy = Math.sin(a), b = bounces, dist = 0, j = 0;
   if (shellSolid(x, y)) return 0;
   const step = 7;
   while (dist < 1500) {
     const nx = x + vx * step, ny = y + vy * step;
     if (shellSolid(nx, ny)) {
-      if (b <= 0) return 0;
+      const hit = cellAt(nx, ny), jelly = hit === 6 && j < JELLY_MAX;
+      if (hit === 5 || (!jelly && b <= 0)) return 0;
       const hx = shellSolid(nx, y), hy = shellSolid(x, ny);
       if (!hx && !hy) { vx = -vx; vy = -vy; } else { if (hx) vx = -vx; if (hy) vy = -vy; }
-      b--; continue;
+      if (jelly) j++; else b--;
+      continue;
     }
     x = nx; y = ny; dist += step;
     for (const tk of G.tanks) {
@@ -998,7 +1180,7 @@ function bfs(sc, sr, tc, tr) {
     const cur = q[qi]; if (cur === goal) break;
     const c = cur % COLS, r = (cur / COLS) | 0;
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nc = c + dc, nr = r + dr; if (tankSolidCell(nc, nr)) continue;
+      const nc = c + dc, nr = r + dr; if (tankSolidCell(nc, nr) || G.hobCells.has(nr * COLS + nc)) continue;
       const n = nr * COLS + nc; if (prev[n] !== -1) continue; prev[n] = cur; q.push(n);
     }
   }
@@ -1010,7 +1192,7 @@ function bfs(sc, sr, tc, tr) {
 function newPath(tk) {
   const tg = nearestPlayer(tk), sc = Math.floor(tk.x / C), sr = Math.floor(tk.y / C), near = [];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    if (G.grid[r][c] !== 0) continue;
+    if (G.grid[r][c] !== 0 || G.hobCells.has(r * COLS + c)) continue;
     const x = c * C + C / 2, y = r * C + C / 2, dt2 = Math.hypot(x - tk.x, y - tk.y);
     if (dt2 > 340 || dt2 < 50) continue;
     if (G.mines.some(m => Math.hypot(m.x - x, m.y - y) < 70)) continue;
@@ -1045,6 +1227,14 @@ function ai(tk, dt) {
     else if (Math.random() < dt * t.blind / ease && trace(tk, tk.ta, t.bounces) !== -1) { fire(tk); tk.cd = t.cd * rnd(1, 1.5) * ease; }
   }
   if (t.speed <= 0) return;
+  if (t.pies) { // the chef also throws pies over the walls
+    tk.pieCd = (tk.pieCd ?? 3) - dt; const tg = nearestPlayer(tk);
+    if (tk.pieCd <= 0 && tg) {
+      tk.pieCd = t.pies * rnd(0.85, 1.2) * (tk.hp <= tk.maxHp / 2 ? 0.7 : 1);
+      lob(tk, clamp(tg.x + tg.vx * 0.5, 20, W - 20), clamp(tg.y + tg.vy * 0.5, 20, H - 20));
+    }
+  }
+  for (const h of G.hobs) if (h.st) { const d = Math.hypot(tk.x - h.x, tk.y - h.y); if (d < HOB_R + 22) { steer(tk, Math.atan2(tk.y - h.y, tk.x - h.x), t.speed * 1.3, dt); tk.path = null; return; } }
   // dodge shells heading this way
   if (tk.dodgeT > 0) { tk.dodgeT -= dt; steer(tk, tk.dodgeA, t.speed * 1.35, dt); return; }
   if (!t.shield) for (const s of G.shells) {
@@ -1121,7 +1311,7 @@ function sim(dt) {
   while (G.marks.length && G.t - G.marks[0].t > 9) G.marks.shift();
   for (const m of G.mines) { const b = BELT[floorAt(m.x, m.y)]; if (b) { const x = m.x + b[0] * BELT_V * dt, y = m.y + b[1] * BELT_V * dt; if (!shellSolid(x + b[0] * 9, y + b[1] * 9)) { m.x = x; m.y = y; } } }
   G.beltT = (G.beltT || 0) + dt;
-  updateDoors(dt); if (G.phase === 'play') updateWaves(dt); updateLobs(dt);
+  updateDoors(dt); updateHobs(dt); updatePeels(); if (G.phase === 'play') updateWaves(dt); updateLobs(dt);
   separate(); updateShells(dt); updateMines(dt);
   if (G.phase === 'play') {
     if (!enemiesLeft()) { setPhase('clear'); sfx('clear'); }
@@ -1163,6 +1353,7 @@ function addDecal(d) { G.decals.push(d); if (G.dirty) return; bctx.save(); bakeX
 function paintDecal(b, d) {
   b.save();
   if (d.k === 'scorch') { const g = b.createRadialGradient(d.x, d.y, 2, d.x, d.y, d.r); g.addColorStop(0, 'rgba(50,30,15,.45)'); g.addColorStop(1, 'rgba(50,30,15,0)'); b.fillStyle = g; b.beginPath(); b.arc(d.x, d.y, d.r, 0, TAU); b.fill(); }
+  else if (d.k === 'sauce') { b.fillStyle = d.col; b.globalAlpha = 0.75; b.translate(d.x, d.y); b.rotate(d.a); b.beginPath(); b.arc(0, 0, d.r, 0, TAU); b.fill(); for (let i = 0; i < 5; i++) { const a = i * 1.3, q = d.r * (1.2 + (i * 7 % 3) * 0.25); b.beginPath(); b.arc(Math.cos(a) * q, Math.sin(a) * q, d.r * (0.22 + (i % 3) * 0.1), 0, TAU); b.fill(); } }
   else { b.translate(d.x, d.y); b.rotate(d.a); b.strokeStyle = d.col; b.globalAlpha = 0.55; b.lineWidth = 5; b.lineCap = 'round'; b.beginPath(); b.moveTo(-11, -11); b.lineTo(11, 11); b.moveTo(11, -11); b.lineTo(-11, 11); b.stroke(); }
   b.restore();
 }
@@ -1182,9 +1373,12 @@ function bakeArena(part) {
     if ((r + c) % 2) { b.fillStyle = T.floor[1]; b.fillRect(x, y, C, C); }
     const rand = seeded(G.level * 400 + r * COLS + c + 3), f = G.floor[r][c]; rand();
     for (let i = 0; i < 3; i++) { b.fillStyle = T.speck[rand() < 0.5 ? 0 : 1]; b.fillRect(x + rand() * (C - 2), y + rand() * (C - 2), 2, 2); }
+    if (T.food) { b.strokeStyle = 'rgba(120,110,90,.16)'; b.lineWidth = 1.5; b.strokeRect(x, y, C, C); }
     if (f === 'i') paintIce(b, r, c, x, y, rand);
+    else if (f === '~') paintFrosting(b, r, c, x, y, rand);
     else if (f) { b.fillStyle = '#3d3f45'; b.fillRect(x, y, C, C); const [dx, dy] = BELT[f]; b.fillStyle = '#6a6d75'; if (dx) { b.fillRect(x, y, C, 3); b.fillRect(x, y + C - 3, C, 3); } else { b.fillRect(x, y, 3, C); b.fillRect(x + C - 3, y, 3, C); } }
   });
+  for (const h of G.hobs) paintHob(b, h);
   for (const d of G.doors) { const x = d.c * C, y = d.r * C; b.fillStyle = 'rgba(30,28,34,.5)'; b.fillRect(x, y, C, C); b.fillStyle = 'rgba(0,0,0,.25)'; b.fillRect(x + 4, y + 4, C - 8, C - 8); }
   b.fillStyle = T.shadow; b.fillRect(0, 0, W, 6); b.fillRect(0, 0, 6, H);
   each((r, c, x, y, v) => { if (v === 3) {
@@ -1192,11 +1386,15 @@ function bakeArena(part) {
     const g = b.createRadialGradient(x + C / 2, y + C / 2 + 4, 2, x + C / 2, y + C / 2, C / 2);
     g.addColorStop(0, T.pit[2]); g.addColorStop(1, T.pit[1]); b.fillStyle = g; rr(b, x + 5, y + 5, C - 10, C - 10, 8); b.fill();
   } });
-  b.fillStyle = T.shadow; each((r, c, x, y, v) => { if (v === 1 || v === 2) b.fillRect(x + 7, y + 7, C, C); });
+  b.fillStyle = T.shadow; each((r, c, x, y, v) => { if (v === 1 || v === 2 || v >= 5) b.fillRect(x + 7, y + 7, C, C); });
   each((r, c, x, y, v) => {
+    if (v === 5) return paintCake(b, r, c, x, y);
+    if (v === 6) return paintJelly(b, r, c, x, y);
     if (v !== 1 && v !== 2) return;
     const face = r + 1 < ROWS && G.grid[r + 1][c] === v ? 0 : 9;
-    if (v === 1) paintWall(b, T, r, c, x, y, face);
+    if (v === 1 && G.look[r][c] === '=') paintWaffle(b, r, c, x, y, face);
+    else if (v === 1 && G.look[r][c] === 'V') paintVeg(b, r, c, x, y);
+    else if (v === 1) paintWall(b, T, r, c, x, y, face);
     else {
       b.fillStyle = '#8f6430'; b.fillRect(x + 1, y + C - face - 1, C - 2, face + 1);
       b.fillStyle = '#d4a35c'; b.fillRect(x + 1, y, C - 2, C - face);
@@ -1227,6 +1425,13 @@ function paintWall(b, T, r, c, x, y, face) {
     const q = seeded(r * COLS + c + 11); q();
     for (let i = 0; i < 9; i++) { b.globalAlpha = 0.35 + q() * 0.5; b.beginPath(); b.arc(x + 5 + q() * (C - 10), y + 5 + q() * (h - 10), 2.5 + q() * 3, 0, TAU); b.fill(); }
     b.globalAlpha = 1; if (q() < 0.3) { b.fillStyle = '#ffd9e6'; b.beginPath(); b.arc(x + 8 + q() * (C - 16), y + 8 + q() * (h - 16), 2.6, 0, TAU); b.fill(); }
+  } else if (T.wall === 'choc') { // a chocolate bar, four chunks to a block
+    const u = C / 2, k = h / 2;
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      const px = x + i * u + 2, py = y + j * k + 1.5, w = u - 4, q = k - 4;
+      b.fillStyle = side; rr(b, px, py + 1, w, q + 1.5, 3); b.fill(); b.fillStyle = '#87553a'; rr(b, px, py, w, q, 3); b.fill();
+      b.fillStyle = '#7a4a2f'; rr(b, px + 3, py + 3, w - 6, q - 5, 2); b.fill(); b.fillStyle = 'rgba(255,235,215,.35)'; b.fillRect(px + 3, py + 1, w - 7, 1.5);
+    }
   } else if (T.wall === 'block') {
     b.strokeRect(x + 1, y + 0.5, C - 2, h - 1.5);
     b.strokeStyle = 'rgba(255,255,255,.4)'; b.lineWidth = 2.5; b.beginPath(); b.moveTo(x + 7, y + 16); b.lineTo(x + 16, y + 7); b.stroke();
@@ -1235,6 +1440,92 @@ function paintWall(b, T, r, c, x, y, face) {
     for (const [dx, dy] of [[6, 6], [C - 6, 6], [6, h - 6], [C - 6, h - 6]]) { b.fillStyle = side; b.beginPath(); b.arc(x + dx, y + dy, 1.9, 0, TAU); b.fill(); }
   }
   b.fillStyle = shine; b.fillRect(x, y - 1, C, 3);
+}
+/* The kitchen's food blocks */
+// A cell of a blob: corners are round only where the blob ends.
+function blobCell(b, x, y, w, h, R, n, e, s, o) {
+  const a = !n && !o ? R : 0, d = !n && !e ? R : 0, f = !s && !e ? R : 0, g = !s && !o ? R : 0;
+  b.beginPath(); b.moveTo(x + a, y); b.lineTo(x + w - d, y); b.arcTo(x + w, y, x + w, y + d, d); b.lineTo(x + w, y + h - f); b.arcTo(x + w, y + h, x + w - f, y + h, f);
+  b.lineTo(x + g, y + h); b.arcTo(x, y + h, x, y + h - g, g); b.lineTo(x, y + a); b.arcTo(x, y, x + a, y, a); b.closePath();
+}
+const around = (r, c, is) => [is(r - 1, c), is(r, c + 1), is(r + 1, c), is(r, c - 1)];
+const gridIs = v => (r, c) => !!G.grid[r] && G.grid[r][c] === v;
+function paintFrosting(b, r, c, x, y, rand) {
+  const N = around(r, c, (a, k) => !!G.floor[a] && G.floor[a][k] === '~');
+  b.fillStyle = '#a27bd0'; blobCell(b, x, y, C, C, 17, ...N); b.fill();
+  const [n, e, s, o] = N, i = 3; b.fillStyle = '#d3b4f3'; blobCell(b, x + (o ? 0 : i), y + (n ? 0 : i), C - (o ? 0 : i) - (e ? 0 : i), C - (n ? 0 : i) - (s ? 0 : i), 14, ...N); b.fill();
+  if (rand() < 0.5) { b.strokeStyle = 'rgba(255,255,255,.75)'; b.lineWidth = 3; b.lineCap = 'round'; const u = 9 + rand() * 12, v = 10 + rand() * 14; b.beginPath(); b.moveTo(x + u, y + v); b.quadraticCurveTo(x + u + 6, y + v - 5, x + u + 13, y + v - 1); b.stroke(); }
+}
+function paintHob(b, h) {
+  const x = h.c * C, y = h.r * C, S = C * 2;
+  b.fillStyle = '#aeb8bd'; rr(b, x + 2, y + 2, S - 4, S - 4, 10); b.fill();
+  b.fillStyle = '#23262b'; rr(b, x + 5, y + 5, S - 10, S - 10, 8); b.fill();
+  b.strokeStyle = '#4a5058'; b.lineWidth = 4; for (const q of [30, 21, 12]) { b.beginPath(); b.arc(h.x, h.y, q, 0, TAU); b.stroke(); }
+}
+function paintWaffle(b, r, c, x, y, face) {
+  const h = C - face; b.fillStyle = '#a8661c'; b.fillRect(x, y + h - 1, C, face + 1);
+  b.fillStyle = '#eab04c'; b.fillRect(x, y - 1, C, h + 1);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const px = x + 3 + i * 12.5, py = y + 2 + j * (h - 2) / 3, q = (h - 2) / 3 - 3; b.fillStyle = '#b97722'; rr(b, px, py, 9, q, 2); b.fill(); b.fillStyle = '#d0902f'; rr(b, px, py + 2, 9, q - 2, 2); b.fill(); }
+  if ((r * 7 + c * 5) % 6 === 0) { b.fillStyle = '#d9b63a'; rr(b, x + 12, y + 9, 17, 15, 3); b.fill(); b.fillStyle = '#ffe98a'; rr(b, x + 12, y + 7, 17, 14, 3); b.fill(); b.fillStyle = 'rgba(255,255,255,.7)'; b.fillRect(x + 15, y + 9, 8, 2); }
+}
+function paintVeg(b, r, c, x, y) {
+  const kind = (r * 5 + c * 3 + G.level) % 4, cx = x + C / 2, cy = y + C / 2 - 3;
+  const [top, side, hi] = [['#e5402f', '#9c2015', '#ff9a85'], ['#7cc04b', '#3f7a22', '#c6ec9d'], ['#f6b51e', '#ad7206', '#ffe596'], ['#7a3f8f', '#46204f', '#c08ad4']][kind];
+  b.fillStyle = side; rr(b, x + 0.5, y + 4, C - 1, C - 4, 13); b.fill(); b.fillStyle = top; rr(b, x + 0.5, y, C - 1, C - 6, 13); b.fill();
+  if (kind === 1) { // cabbage
+    b.strokeStyle = hi; b.lineWidth = 2; b.lineCap = 'round'; b.beginPath(); b.moveTo(cx, y + 31); b.lineTo(cx, y + 6); for (const k of [-1, 1]) for (const v of [26, 19, 12]) { b.moveTo(cx, y + v); b.quadraticCurveTo(cx + k * 8, y + v - 2, cx + k * 13, y + v - 7); } b.stroke();
+  } else {
+    if (kind === 2) { b.strokeStyle = side; b.globalAlpha = 0.5; b.lineWidth = 2; b.beginPath(); for (const k of [-1, 1]) { b.moveTo(cx + k * 4, y + 3); b.quadraticCurveTo(cx + k * 15, cy, cx + k * 4, y + 31); } b.stroke(); b.globalAlpha = 1; }
+    b.fillStyle = '#3f8f35'; b.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, q = i % 2 ? 3 : 10; b.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } b.closePath(); b.fill(); b.fillStyle = '#2a6424'; b.beginPath(); b.arc(cx, cy, 2.5, 0, TAU); b.fill();
+    b.fillStyle = hi; b.beginPath(); b.ellipse(x + 10, y + 9, 5, 3, -0.7, 0, TAU); b.fill();
+  }
+}
+function paintCake(b, r, c, x, y) {
+  const deep = gridIs(5)(r + 1, c) ? 0 : 15, h = C - deep, q = seeded(r * COLS + c + 5), bit = G.cake[r * COLS + c]; q();
+  b.save();
+  if (bit) { // one bite taken: a ragged half is left
+    b.beginPath(); b.moveTo(x, y + C); b.lineTo(x, y + 21); b.arc(x + 7, y + 17, 8, 2.6, 0.2); b.arc(x + 21, y + 19, 8, 3.4, 0.1); b.arc(x + 34, y + 14, 8, 2.8, 5.6); b.lineTo(x + C, y + C); b.closePath(); b.clip();
+  }
+  b.fillStyle = '#eebf77'; b.fillRect(x, y + h - 1, C, deep + 1);
+  if (deep) { b.fillStyle = '#fff6e6'; b.fillRect(x, y + h + 5, C, 3); b.fillStyle = '#c98f45'; b.fillRect(x, y + C - 1.5, C, 1.5); }
+  b.fillStyle = bit ? '#f3cf8e' : '#f58cae'; b.fillRect(x, y - 1, C, h + 1);
+  if (deep) { b.fillStyle = bit ? '#eebf77' : '#f58cae'; for (let i = 0; i < 4; i++) { b.beginPath(); b.arc(x + 5 + i * 10, y + h - 1, 5, 0, Math.PI); b.fill(); } }
+  if (!bit) {
+    b.fillStyle = 'rgba(255,255,255,.45)'; b.fillRect(x, y - 1, C, 3);
+    for (let i = 0; i < 7; i++) { b.save(); b.translate(x + 5 + q() * 30, y + 5 + q() * (h - 10)); b.rotate(q() * 3); b.fillStyle = ['#ffffff', '#ffe066', '#6fd3c7', '#a06be0'][i % 4]; b.fillRect(-3, -1, 6, 2.2); b.restore(); }
+    if ((r + c) % 2) { b.fillStyle = '#fff6f0'; b.beginPath(); b.arc(x + 20, y + h / 2, 8, 0, TAU); b.fill(); b.fillStyle = '#cf2338'; b.beginPath(); b.arc(x + 20, y + h / 2 - 2, 5, 0, TAU); b.fill(); b.fillStyle = 'rgba(255,255,255,.8)'; b.beginPath(); b.arc(x + 18.5, y + h / 2 - 4, 1.5, 0, TAU); b.fill(); }
+  }
+  b.restore();
+}
+const JELLY = [['#e8384f', '#a81b33', '#ff8a96'], ['#58b947', '#2f7d27', '#a9ea93'], ['#8b55d6', '#55299a', '#c6a3f7'], ['#f0862e', '#b2540d', '#ffc182']];
+const jellyCol = (r, c) => JELLY[(G.jelly[r * COLS + c] || 0) % JELLY.length];
+function paintJelly(b, r, c, x, y) {
+  const N = around(r, c, gridIs(6)), [n, e, s, o] = N, J = jellyCol(r, c);
+  b.fillStyle = J[1]; blobCell(b, x + (o ? 0 : 1), y, C - (o ? 0 : 1) - (e ? 0 : 1), C, 12, ...N); b.fill();
+  b.fillStyle = J[0]; blobCell(b, x + (o ? 0 : 1), y, C - (o ? 0 : 1) - (e ? 0 : 1), C - (s ? 0 : 8), 12, ...N); b.fill();
+  b.strokeStyle = J[2]; b.lineWidth = 3; b.lineCap = 'round';
+  if (!n) { b.beginPath(); b.moveTo(x + (o ? 0 : 10), y + 5); b.lineTo(x + (e ? C : C - 10), y + 5); b.stroke(); }
+  if (!o && !n) { b.fillStyle = 'rgba(255,255,255,.75)'; b.beginPath(); b.ellipse(x + 11, y + 12, 5, 3, -0.7, 0, TAU); b.fill(); }
+  b.fillStyle = J[2]; b.globalAlpha = 0.55; const q = seeded(r * COLS + c + 9); q(); for (let i = 0; i < 2; i++) { b.beginPath(); b.arc(x + 9 + q() * 22, y + 13 + q() * 14, 1.5 + q() * 1.5, 0, TAU); b.fill(); } b.globalAlpha = 1;
+}
+function drawKitchen(c) {
+  for (const h of G.hobs) {
+    const st = hobState(h);
+    if (h.hot > 0.02) { c.globalAlpha = h.hot * (st === 1 ? 0.65 + 0.35 * Math.sin(G.t * 16) : 1); c.strokeStyle = st === 2 ? '#ffb347' : '#ff4a26'; c.lineWidth = 4; for (const q of [30, 21, 12]) { c.beginPath(); c.arc(h.x, h.y, q, 0, TAU); c.stroke(); } c.globalAlpha = 1; }
+    if (st === 2) for (let i = 0; i < 14; i++) {
+      const a = i / 14 * TAU, l = 11 + 5 * Math.sin(G.t * 23 + i * 2.1), x = h.x + Math.cos(a) * 24, y = h.y + Math.sin(a) * 24;
+      for (const [k, col] of [[1, '#ff7a1f'], [0.55, '#ffe27a']]) { c.fillStyle = col; c.beginPath(); c.moveTo(x - 6 * k, y); c.quadraticCurveTo(x - 5 * k, y - l * k * 0.6, x, y - l * k * 1.5); c.quadraticCurveTo(x + 5 * k, y - l * k * 0.6, x + 6 * k, y); c.arc(x, y, 6 * k, 0, Math.PI); c.fill(); }
+    }
+  }
+  for (const p of G.peels) { // three flaps and a stub
+    c.save(); c.translate(p.x, p.y); c.fillStyle = 'rgba(60,40,10,.25)'; c.beginPath(); c.ellipse(2, 4, 15, 12, 0, 0, TAU); c.fill(); c.rotate(p.a);
+    for (const [k, col] of [[1, '#b98208'], [0.86, '#ffd42e']]) { c.fillStyle = col; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-3 * k, -5 * k); c.bezierCurveTo(8 * k, -11 * k, 17 * k, -7 * k, 20 * k, 3 * k); c.bezierCurveTo(14 * k, 3 * k, 7 * k, 4 * k, -3 * k, 6 * k); c.fill(); c.rotate(TAU / 3); } }
+    c.fillStyle = '#fff0a6'; c.beginPath(); c.arc(0, 0, 4, 0, TAU); c.fill(); c.fillStyle = '#5b4210'; c.beginPath(); c.arc(0, 0, 1.8, 0, TAU); c.fill(); c.restore();
+  }
+  for (let i = G.wob.length - 1; i >= 0; i--) {
+    const w = G.wob[i], k = (G.t - w.t) / 0.45; if (k >= 1 || k < 0) { G.wob.splice(i, 1); continue; }
+    const g = Math.sin(k * 16) * (1 - k) * 6, J = jellyCol(w.r, w.c); c.fillStyle = J[2]; c.globalAlpha = 0.85 * (1 - k); rr(c, w.c * C - g, w.r * C + g, C + g * 2, C - g * 2 - 4, 11); c.fill(); c.globalAlpha = 1;
+  }
 }
 // Lights out: a dark sheet at half size with soft holes cut for everything that glows.
 const NQ = 0.5, night = document.createElement('canvas'), nctx = night.getContext('2d');
@@ -1296,44 +1587,92 @@ function drawTank(tk) {
   c.save(); c.translate(tk.x, tk.y);
   if (tk.t.big) c.scale(tk.t.big, tk.t.big);
   c.fillStyle = 'rgba(70,40,12,.3)'; c.beginPath(); c.ellipse(4, 5, 19, 17, 0, 0, TAU); c.fill();
-  c.rotate(tk.a);
+  const food = worldOf(G.level).food, spin = tk.slip > 0 ? (1 - tk.slip / SLIP_T) * TAU : 0;
+  c.rotate(tk.a + spin);
   // treads
   for (const sy of [-15, 8]) {
     c.fillStyle = '#2f2923'; rr(c, -18, sy, 36, 7, 3); c.fill();
     c.fillStyle = '#4b4239'; const o = tk.trav % 6;
     for (let x = -18 + o; x < 17; x += 6) c.fillRect(x, sy + 1, 2, 5);
   }
+  const burger = food && tk.kind !== 'toaster';
+  if (burger) drawBurger(c, tk);
+  else {
   c.fillStyle = tk.dark; rr(c, -15, -10, 30, 20, 5); c.fill();
   c.fillStyle = tk.body; rr(c, -14, -10, 28, 17, 5); c.fill();
   c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(-12, -9, 24, 3);
   c.fillStyle = tk.dark; for (const [x, y] of [[-11, -6], [11, -6], [-11, 4], [11, 4]]) { c.beginPath(); c.arc(x, y, 1.4, 0, TAU); c.fill(); }
   if (tk.trim) { c.fillStyle = tk.trim; c.fillRect(-14, 4, 28, 3); }
-  c.rotate(tk.ta - tk.a);
+  }
+  c.rotate(tk.ta - tk.a - spin);
   const kick = (tk.recoil || 0) * 5; c.translate(-kick, 0);
   if (tk.t.lob) { // a short, fat mortar
     c.fillStyle = tk.dark; rr(c, 0, -7, 17, 14, 4); c.fill(); c.fillStyle = tk.body; rr(c, 0, -5.5, 14, 9, 3); c.fill();
     c.fillStyle = '#1d120a'; c.beginPath(); c.ellipse(15, 0, 2.6, 5, 0, 0, TAU); c.fill();
-  } else for (let i = 0, n = tk.t.spread || 1; i < n; i++) {
+  } else if (tk.t.twin) for (const o of [-7, 7]) { c.fillStyle = tk.dark; rr(c, 4, o - 3.5, 22, 7, 2); c.fill(); c.fillStyle = '#e9eef1'; rr(c, 4, o - 2, 19, 3, 1.5); c.fill(); c.fillStyle = tk.trim; c.fillRect(21, o - 3.5, 4, 7); }
+  else for (let i = 0, n = tk.t.spread || 1; i < n; i++) {
     c.save(); c.rotate((i - (n - 1) / 2) * 0.3);
+    if (food) { // the nozzle of a sauce bottle
+      c.fillStyle = tk.dark; c.beginPath(); c.moveTo(4, -7); c.lineTo(17, -4); c.lineTo(28, -2.5); c.lineTo(28, 2.5); c.lineTo(17, 4); c.lineTo(4, 7); c.fill();
+      c.fillStyle = tk.body; c.beginPath(); c.moveTo(4, -5); c.lineTo(17, -2.4); c.lineTo(26, -1.2); c.lineTo(26, 1.2); c.lineTo(17, 2.4); c.lineTo(4, 5); c.fill();
+      c.fillStyle = '#fff'; c.fillRect(14, -4, 3, 8); c.restore(); continue;
+    }
     c.fillStyle = tk.dark; rr(c, 2, -3.5, 24, 7, 2); c.fill();
     c.fillStyle = tk.body; rr(c, 2, -2.5, 22, 4, 2); c.fill();
     c.fillStyle = tk.dark; c.fillRect(22, -4.5, 5, 9); c.restore();
   }
   c.translate(kick, 0);
+  if (tk.kind === 'toaster') { drawToaster(c, tk); c.restore(); return; }
   if (tk.t.shield) { // front plate
     const hit = tk.blockT != null ? Math.max(0, 1 - (G.t - tk.blockT) / 0.2) : 0, k = tk.t.shield - 0.12;
     c.lineCap = 'round'; c.strokeStyle = '#26323a'; c.lineWidth = 8; c.beginPath(); c.arc(0, 0, 19, -k, k); c.stroke();
     c.strokeStyle = hit > 0 ? '#ffffff' : '#c9d6db'; c.lineWidth = 4 + hit * 2; c.beginPath(); c.arc(0, 0, 19, -k, k); c.stroke();
   }
-  c.fillStyle = tk.dark; c.beginPath(); c.arc(0, 0, 10, 0, TAU); c.fill();
-  c.fillStyle = tk.body; c.beginPath(); c.arc(-0.5, -1, 8.5, 0, TAU); c.fill();
+  c.fillStyle = tk.dark; c.beginPath(); c.arc(0, 0, burger ? 8 : 10, 0, TAU); c.fill();
+  c.fillStyle = tk.body; c.beginPath(); c.arc(-0.5, -1, burger ? 6.6 : 8.5, 0, TAU); c.fill();
   c.fillStyle = tk.trim || 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(-2, -2.5, 3, 0, TAU); c.fill();
+  if (tk.kind === 'chef') { // a tall white hat, seen from above
+    c.fillStyle = '#b9ac9c'; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; c.beginPath(); c.arc(Math.cos(a) * 7, Math.sin(a) * 7 + 1.5, 6.5, 0, TAU); c.fill(); }
+    c.fillStyle = '#ffffff'; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; c.beginPath(); c.arc(Math.cos(a) * 7, Math.sin(a) * 7, 6, 0, TAU); c.fill(); }
+    c.fillStyle = '#f1ebe0'; c.beginPath(); c.arc(0, 0, 5, 0, TAU); c.fill(); c.fillStyle = tk.trim; c.beginPath(); c.arc(0, 0, 2, 0, TAU); c.fill();
+  }
   if (tk.hurtT != null && G.t - tk.hurtT < 0.14) { c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc(0, 0, 19, 0, TAU); c.fill(); }
   c.restore();
   if (tk.side === 0) {
     c.font = '700 13px Rubik, system-ui, sans-serif'; c.textAlign = 'center';
     c.fillStyle = PCOL[tk.slot].dark; c.fillText(tk.slot ? '2' : '1', tk.x, tk.y - 23);
   }
+}
+function drawToaster(c, tk) {
+  c.fillStyle = tk.dark; rr(c, -13, -12, 23, 24, 5); c.fill(); c.fillStyle = '#dfe6ea'; rr(c, -12, -11.5, 20, 21, 4); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(-9, -10, 14, 2);
+  const up = tk.shellsOut ? 0 : 1; for (const o of [-7.5, 1.5]) { c.fillStyle = '#2b2522'; rr(c, -9, o, 14, 5.5, 2); c.fill(); if (up) { c.fillStyle = '#a7672a'; rr(c, -8, o + 0.8, 12, 4, 1.5); c.fill(); c.fillStyle = '#eec27c'; rr(c, -7, o + 1.5, 10, 2.4, 1); c.fill(); } }
+}
+// In the kitchen every tank is a burger with a sauce bottle for a turret. The bottle keeps the tank's own colour.
+function drawBurger(c, tk) {
+  const frill = (k, col) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, q = k * (i % 2 ? 1 : 0.88); c.lineTo(Math.cos(a) * 21.5 * q, Math.sin(a) * 19.5 * q); } c.closePath(); c.fill(); };
+  frill(1, '#2f7d2a'); frill(0.94, '#86d653'); // lettuce
+  c.fillStyle = '#5a2c16'; c.beginPath(); c.ellipse(0, 0, 18, 16, 0, 0, TAU); c.fill(); // patty
+  c.fillStyle = '#ffc62e'; c.beginPath(); for (const [x, y] of [[-20, 0], [0, -18], [20, 0], [0, 18]]) c.lineTo(x, y); c.closePath(); c.fill(); // cheese
+  c.fillStyle = '#9c5617'; c.beginPath(); c.ellipse(0, 0, 16.5, 14.5, 0, 0, TAU); c.fill(); // bun
+  c.fillStyle = '#e39a42'; c.beginPath(); c.ellipse(0, -0.6, 15.5, 13.3, 0, 0, TAU); c.fill(); c.fillStyle = '#f3b867'; c.beginPath(); c.ellipse(-1, -2, 12, 9.5, 0, 0, TAU); c.fill();
+  c.fillStyle = '#fff6df'; for (const [x, y] of [[-12, -3], [-11, 4], [12, -4], [11, 5], [-5, -10], [5, -10], [-4, 10], [5, 10]]) { c.beginPath(); c.ellipse(x, y, 2, 1.2, x + y, 0, TAU); c.fill(); }
+}
+// Kitchen shells: squirts of sauce, and toast from toasters.
+function drawSnack(c, sh) {
+  c.fillStyle = 'rgba(60,35,10,.28)'; c.beginPath(); c.ellipse(0, 4, 8, 4, 0, 0, TAU); c.fill();
+  if (sh.owner.kind === 'toaster') { c.fillStyle = '#7d4714'; rr(c, -6.5, -5.5, 13, 11, 3); c.fill(); c.fillStyle = '#eab765'; rr(c, -4.5, -3.5, 9, 7, 2); c.fill(); return; }
+  const [fill, edge, shine] = sauceOf(sh);
+  for (const [q, col] of [[1, edge], [0.72, fill]]) { c.fillStyle = col; c.beginPath(); c.moveTo(-13 * q, 0); c.quadraticCurveTo(-4 * q, -2 * q, -1, -5.6 * q); c.arc(1.5, 0, 5.8 * q, -2, 2); c.quadraticCurveTo(-4 * q, 2 * q, -13 * q, 0); c.fill(); }
+  c.fillStyle = shine; c.beginPath(); c.arc(3, -1.6, 1.4, 0, TAU); c.fill();
+}
+function drawDonut(c, m, left) {
+  c.fillStyle = 'rgba(60,35,10,.3)'; c.beginPath(); c.arc(m.x + 2, m.y + 3, 12, 0, TAU); c.fill();
+  c.fillStyle = '#b3702c'; c.beginPath(); c.arc(m.x, m.y, 11.5, 0, TAU); c.fill();
+  c.fillStyle = m.owner.side === 0 ? PCOL[m.owner.slot].body : '#f27fa5'; c.beginPath(); c.arc(m.x, m.y, 9.5, 0, TAU); c.fill();
+  for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; c.save(); c.translate(m.x + Math.cos(a) * 7, m.y + Math.sin(a) * 7); c.rotate(a * 2.3); c.fillStyle = ['#fff', '#ffe066', '#fff'][i % 3]; c.fillRect(-2, -0.8, 4, 1.6); c.restore(); }
+  const blink = left < 2.5 ? Math.sin(G.t * 28) > 0 : Math.sin(G.t * 6) > 0.6;
+  c.fillStyle = '#3d2413'; c.beginPath(); c.arc(m.x, m.y, 4.5, 0, TAU); c.fill(); c.fillStyle = blink ? '#ff4a2e' : '#7a2a1d'; c.beginPath(); c.arc(m.x, m.y, 3, 0, TAU); c.fill();
 }
 function drawCross(s) {
   const p = aimPoint(s), tk = G.tanks.find(t => t.side === 0 && t.slot === s && t.alive);
@@ -1396,6 +1735,7 @@ function drawLobs(c) {
     c.strokeStyle = '#ff4a2e'; c.lineWidth = 2.5; c.beginPath(); c.arc(l.x, l.y, LOB_R + 6, 0, TAU); c.stroke();
     c.beginPath(); c.arc(l.x, l.y, Math.max(1, (LOB_R + 6) * (1 - k)), 0, TAU); c.stroke();
     c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x, y, r, r * 0.7, 0, 0, TAU); c.fill();
+    if (l.owner.kind === 'chef') { c.fillStyle = '#b8752e'; c.beginPath(); c.arc(x, y - z, r + 4, 0, TAU); c.fill(); c.fillStyle = '#fffaf0'; c.beginPath(); c.arc(x, y - z, r + 1.5, 0, TAU); c.fill(); c.fillStyle = '#d6263c'; c.beginPath(); c.arc(x, y - z, r * 0.45, 0, TAU); c.fill(); continue; }
     c.fillStyle = '#2f2923'; c.beginPath(); c.arc(x, y - z, r, 0, TAU); c.fill();
     c.fillStyle = '#e07b3c'; c.beginPath(); c.arc(x - r * 0.25, y - z - r * 0.25, r * 0.55, 0, TAU); c.fill();
   }
@@ -1419,9 +1759,11 @@ function draw() {
   c.fillStyle = worldOf(G.level).bg; c.fillRect(0, 0, cv.width, cv.height);
   c.drawImage(bake, Math.round(VIEW.ox - RIM * s + (G.shake > 0.2 ? sx : 0)), Math.round(VIEW.oy - RIM * s + (G.shake > 0.2 ? sy : 0)));
   c.setTransform(s, 0, 0, s, VIEW.ox + sx, VIEW.oy + sy);
-  drawFloorMoving(c); drawMarks(c); drawDoors(c); drawComing(c);
+  drawFloorMoving(c); drawKitchen(c); drawMarks(c); drawDoors(c); drawComing(c);
   // mines
+  const food = worldOf(G.level).food;
   for (const m of G.mines) {
+    if (food) { drawDonut(c, m, m.fuse - m.t); continue; }
     c.fillStyle = 'rgba(60,35,10,.3)'; c.beginPath(); c.arc(m.x + 2, m.y + 3, 10, 0, TAU); c.fill();
     c.fillStyle = '#3d3a35'; c.beginPath(); c.arc(m.x, m.y, 9, 0, TAU); c.fill();
     c.strokeStyle = m.owner.side === 0 ? PCOL[m.owner.slot].ring : '#ece1bd'; c.lineWidth = 2; c.stroke();
@@ -1433,9 +1775,10 @@ function draw() {
   // shells
   for (const sh of G.shells) {
     const tr = sh.trail;
-    if (tr.length > 3) { c.strokeStyle = sh.fast ? 'rgba(255,120,80,.55)' : 'rgba(255,255,255,.55)'; c.lineWidth = sh.fast ? 4 : 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(tr[0], tr[1]); for (let i = 2; i < tr.length; i += 2) c.lineTo(tr[i], tr[i + 1]); c.stroke(); }
+    if (tr.length > 3) { c.strokeStyle = sh.fast ? 'rgba(255,120,80,.55)' : !food ? 'rgba(255,255,255,.55)' : sh.owner.side ? 'rgba(200,50,40,.4)' : 'rgba(230,165,10,.55)'; c.lineWidth = sh.fast ? 4 : 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(tr[0], tr[1]); for (let i = 2; i < tr.length; i += 2) c.lineTo(tr[i], tr[i + 1]); c.stroke(); }
     const a = Math.atan2(sh.vy, sh.vx);
     c.save(); c.translate(sh.x, sh.y); c.rotate(a);
+    if (food) { drawSnack(c, sh); c.restore(); continue; }
     c.fillStyle = 'rgba(60,35,10,.3)'; c.fillRect(-4, 2, 10, 5);
     c.fillStyle = '#3b3a3f'; rr(c, -6, -3, 12, 6, 3); c.fill();
     c.fillStyle = sh.fast ? '#ff6a3d' : '#d9d6cf'; rr(c, -5, -2, 9, 3, 1.5); c.fill();
@@ -1529,6 +1872,10 @@ const SFX = {
   block() { tone('square', 620, 500, 0.08, 0.05); tone('triangle', 1480, 1300, 0.16, 0.06); },
   hurt() { tone('sawtooth', 300, 110, 0.2, 0.09); noise(0.15, 0.16, 3000, 500); },
   door() { noise(0.14, 0.08, 900, 250); tone('triangle', 170, 110, 0.12, 0.08); },
+  munch() { noise(0.07, 0.2, 1500, 500, 2); noise(0.09, 0.16, 1100, 300, 2, 0.07); },
+  boing() { tone('sine', 210, 520, 0.09, 0.12); tone('sine', 520, 300, 0.12, 0.08, 0.08); },
+  slip() { tone('sine', 380, 1300, 0.28, 0.12); },
+  sizzle() { noise(0.9, 0.12, 7000, 3000, 0.5); tone('triangle', 120, 220, 0.18, 0.08); },
   arrive() { tone('triangle', 160, 90, 0.18, 0.14); noise(0.2, 0.12, 1400, 200); },
   alarm() { notes([587, 440, 587, 440], 'square', 0.035, 0.11); },
   click() { tone('square', 900, 700, 0.03, 0.04); }
@@ -1644,7 +1991,7 @@ function drawThumb(cv2, i) {
   const k = 5, T = WORLDS[(i / WORLD_LEN) | 0], c = cv2.getContext('2d'); cv2.width = COLS * k; cv2.height = ROWS * k;
   c.fillStyle = T.floor[0]; c.fillRect(0, 0, cv2.width, cv2.height);
   LEVELS[i].map.forEach((row, r) => [...row].forEach((ch, x) => {
-    const col = ch === '#' ? T.w[0] : ch === 'x' ? '#b98544' : ch === 'o' ? T.pit[2] : ch === 'i' ? '#9fd2ea' : BELT[ch] ? '#55585f' : ch === '|' || ch === ':' ? '#b8453c' : null;
+    const col = ch === '#' ? T.w[0] : ch === '=' ? '#dc9d3a' : ch === 'K' ? '#f27fa5' : ch === 'J' ? '#e8384f' : ch === '~' ? '#c9a5ef' : ch === 'V' ? '#5fa845' : ch === 'N' ? '#ffd84a' : ch === 'H' || ch === 'Y' ? '#33373d' : ch === 'x' ? '#b98544' : ch === 'o' ? T.pit[2] : ch === 'i' ? '#9fd2ea' : BELT[ch] ? '#55585f' : ch === '|' || ch === ':' ? '#b8453c' : null;
     if (col) { c.fillStyle = col; c.fillRect(x * k, r * k, k, k); }
     const who = ch === 'P' ? PCOL[0].body : ch === 'Q' ? PCOL[1].body : LETTER[ch] ? TYPES[LETTER[ch]].body : null;
     if (who) { c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.arc((x + 0.5) * k, (r + 0.5) * k, 4.6, 0, TAU); c.fill(); c.fillStyle = who; c.beginPath(); c.arc((x + 0.5) * k, (r + 0.5) * k, 3.6, 0, TAU); c.fill(); }

@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 // GitHub Pages lets browsers keep this page for up to 10 minutes. If a newer build is out, load it now.
-window.TT_BUILD = '1798498865';
+window.TT_BUILD = '1798499504';
 (function () { if (window.TT_LOCAL || !/^https:/.test(location.protocol)) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => {
     if (!v || !v.v || v.v === window.TT_BUILD) return;
@@ -15,7 +15,7 @@ window.TT_BUILD = '1798498865';
   }).catch(() => {}); })();
 </script>
 <title>Tin Tread</title>
-<meta name="claude:search" content="Tin Tread is an original top-down tin-toy tank game for one or two players on one screen. Players point to aim the turret, click or tap to fire shells that bounce off brick walls, drive with keys, a stick or a phone, and drop mines to blast crates and enemy tanks across thirty arenas in five worlds, with ice, conveyor belts, timed doors and lights-out levels. A couch co-op arena shooter in the style of classic toy tank games, with phone pointer controllers, gamepad support and synth sound.">
+<meta name="claude:search" content="Tin Tread is an original top-down tin-toy tank game for one or two players on one screen. Players point to aim the turret, click or tap to fire shells that bounce off brick walls, drive with keys, a stick or a phone, and drop mines to blast crates and enemy tanks across thirty-six arenas in six worlds, with ice, conveyor belts, timed doors, lights-out levels and a kitchen where the tanks are burgers. A couch co-op arena shooter in the style of classic toy tank games, with phone pointer controllers, gamepad support and synth sound.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -65,7 +65,7 @@ claude-header{display:flex;align-items:center;gap:6px;width:100%}
 .lv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .lv button{display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:10px;border:2px solid transparent;background:#271b12;cursor:pointer;font-size:13px;line-height:1.2;text-align:left}
 .lv button:hover:enabled,.lv button:focus-visible{border-color:var(--sand);outline:0}.lv button.on{border-color:var(--brick)}
-.lv button:disabled{opacity:.45;cursor:default}.lv canvas{width:100%;height:auto;max-height:clamp(48px,8.6vh,96px);object-fit:contain;border-radius:6px;display:block}
+.lv button:disabled{opacity:.45;cursor:default}.lv canvas{width:100%;height:auto;max-height:clamp(40px,6.3vh,84px);object-fit:contain;border-radius:6px;display:block}
 .lv span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 @media(max-width:760px){#worlds section{grid-template-columns:1fr;gap:6px}.lv{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ov{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(20,13,8,.55);overflow:auto}
@@ -190,7 +190,7 @@ body.remote #top,body.remote #stage{display:none}
       <div class="row"><button class="btn" id="bBeRemote">Use this phone as a controller</button><button class="btn" id="bOffline" hidden>Play offline</button></div>
       <details>
         <summary>How to play and who you are up against</summary>
-        <p>Clear every enemy tank to finish a level. Each player can have 5 shells in the air and 2 mines down. Shells bounce once, cancel each other out, and set off mines. Mines go off after 10 seconds or when an enemy drives over one, and they blow up crates. You share 4 lives and get a bonus life every 4 levels. If one of you is knocked out, the other can still finish the level.</p>
+        <p>Clear every enemy tank to finish a level. Each player can have 5 shells in the air and 2 mines down. Shells bounce once, cancel each other out, and set off mines. Mines go off after 10 seconds or when an enemy drives over one, and they blow up crates and cake. You share 4 lives and get a bonus life every 4 levels. If one of you is knocked out, the other can still finish the level.</p>
         <ul class="foes">
           <li><span class="sw" style="background:#8b8a3c"></span><b>Pillbox</b>: stays put, slow aim</li>
           <li><span class="sw" style="background:#5a7da3"></span><b>Prowler</b>: roams and shoots</li>
@@ -298,6 +298,6 @@ body.remote #top,body.remote #stage{display:none}
 </section>
 <script src="qrcode.js"></script>
 <script src="peerjs.min.js"></script>
-<script src="game.js?v=1798498865"></script>
+<script src="game.js?v=1798499504"></script>
 </body>
 </html>
