@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PhonePad demo</title>
+<style>body{margin:0;font:16px system-ui;background:#1d1a24;color:#f3eefc;height:100vh;display:grid;place-items:center;text-align:center;touch-action:none}
+#dot{position:fixed;width:26px;height:26px;margin:-13px;border-radius:50%;border:3px solid #6ee7c8}.flash{animation:f .2s}@keyframes f{from{background:#6ee7c8}}
+button{font:700 22px system-ui;min-height:80px;min-width:140px;border-radius:16px;border:0;margin:6px;background:#6ee7c8;color:#111}#pad{width:90vw;height:40vh;border:1px dashed #776;border-radius:14px;margin:10px auto}</style></head>
+<body><div id="app"></div><script src="peerjs.min.js"></script><script src="phonepad.js"></script>
+<script>
+{
+// Big screen by default; add #phone to the address on a phone to get the controller.
+const app = document.getElementById('app');
+if (location.hash !== '#phone') {
+  const host = PhonePad.host({ onPress: (p, k) => { dot.classList.remove('flash'); void dot.offsetWidth; dot.classList.add('flash'); window.__presses = (window.__presses || 0) + 1; },
+    onStatus: s => { st.textContent = `code ${host.code} · relay ${s.relay ? 'on' : 'off'} · direct ${s.direct ? 'on' : 'off'}`; } });
+  app.innerHTML = '<h1>PhonePad demo</h1><p id="st"></p><p>Open this page on a phone with #phone at the end and type the code.</p><div id="dot"></div>';
+  const st = document.getElementById('st'), dot = document.getElementById('dot');
+  window.__host = host;
+  (function draw() { for (const p of host.players.values()) { dot.style.left = p.ax * innerWidth + 'px'; dot.style.top = p.ay * innerHeight + 'px'; } requestAnimationFrame(draw); })();
+} else {
+  app.innerHTML = '<input id="code" placeholder="CODE" maxlength="4" style="font-size:28px;text-align:center;width:6em"><button id="go">Connect</button><p id="st"></p><div id="pad"></div><button id="fire">FIRE</button><button id="tilt">Tilt aim</button><button id="ctr">Center</button>';
+  let pad = null, pt = null; const $ = id => document.getElementById(id);
+  $('go').onclick = () => { pad = PhonePad.controller({ code: $('code').value, onStatus: s => { $('st').textContent = s.connected ? `connected · ${s.route} · ${s.delayMs ?? '?'} ms` : 'looking for the screen…'; } }); window.__pad = pad; };
+  $('fire').onpointerdown = e => { e.preventDefault(); pad && pad.press('fire'); };
+  $('ctr').onclick = () => pad && pad.center();
+  $('tilt').onclick = async () => { if (pad && !(await pad.tilt())) $('st').textContent = 'No motion data here; drag the pad instead.'; };
+  $('pad').onpointerdown = e => { pt = [e.clientX, e.clientY]; $('pad').setPointerCapture(e.pointerId); };
+  $('pad').onpointermove = e => { if (!pt || !pad) return; const b = $('pad').getBoundingClientRect(); pad.nudge(e.clientX - pt[0], e.clientY - pt[1], b.width, b.height); pt = [e.clientX, e.clientY]; };
+  $('pad').onpointerup = () => { pt = null; };
+}
+}
+</script></body></html>

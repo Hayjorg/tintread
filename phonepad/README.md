@@ -1,0 +1,46 @@
+# PhonePad
+
+Turn phones into point-and-press controllers for any browser game on a big screen, the way a TV remote points. Built for Tin Tread, made to drop into future games.
+
+## Drop it in
+```html
+<script src="peerjs.min.js"></script>   <!-- optional: fast direct link -->
+<script src="phonepad.js"></script>
+```
+Big screen:
+```js
+const host = PhonePad.host({
+  onJoin: p => console.log('player joined', p.slot),
+  onPress: (p, name) => { if (name === 'fire') fireFor(p.slot); },   // runs the moment a press arrives
+  onStatus: s => console.log(s)                                       // { relay, direct, players }
+});
+showCode(host.code);
+// each frame: for (const p of host.players.values()) { aimAt(p.slot, p.ax, p.ay); drive(p.slot, p.sx, p.sy); }
+```
+Phone:
+```js
+const pad = PhonePad.controller({ code: 'ABCD', slot: 0, onStatus: s => show(s) }); // { connected, route, delayMs }
+fireButton.onpointerdown = e => { e.preventDefault(); pad.press('fire'); };
+pad.stick(x, y);            // -1..1 drive stick
+pad.nudge(dx, dy, w, h);    // trackpad-style aim with acceleration
+await pad.tilt();           // gyro pointing, from a tap; false if the browser sends no motion data
+pad.center();               // recenter while pointing at the middle of the screen
+```
+`p.ax, p.ay` are the filtered aim (0..1); `p.x, p.y` are raw.
+
+## How it stays fast
+- Presses are sent the instant they happen and acted on the instant they arrive (`onPress`), not on the next frame.
+- Direct phone-to-screen link (WebRTC through PeerJS) when the network allows: about 60 updates a second.
+- Backup relay through free public MQTT brokers (shiftr.io on port 443, HiveMQ as a spare), about 12 change-only updates a second, because public relays slow down badly when flooded.
+- Everything is sent as absolute state, so lost or doubled messages never break input.
+- A one-euro filter on the screen side steadies the aim when still and adds no lag when moving fast.
+- Tilt aim: soft dead zone for drift, more reach when you move fast, Center to recenter.
+
+## Measured (Tin Tread, Dec 28 2026)
+- Code path from tap to shell on screen: 32 to 38 ms median before the rework, about 3 ms after (local test, network not included).
+- Public relay, live: 943 ms median when sending 30 updates a second, 187 ms after cutting to change-only updates. The direct link on the same wifi is far quicker, so the phone tells players when they are on the relay.
+
+## Files
+- `phonepad.js`: the kit (host, controller, tiny MQTT client, one-euro filter).
+- `demo.html`: a working demo. Open it on the big screen, and on a phone add `#phone` to the address.
+- `peerjs.min.js`: PeerJS 1.5.4, MIT license.
