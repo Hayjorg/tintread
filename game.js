@@ -266,7 +266,7 @@ function makeTank(kind, x, y, slot) {
     cd: kind === 'player' ? 0 : rnd(0.8, 1.8), mineCd: rnd(2, 5), shellsOut: 0, minesOut: 0,
     body: pc ? pc.body : t.body, dark: pc ? pc.dark : t.dark, trim: t.trim, trav: 0, lastX: x, lastY: y, markD: 0,
     vx: 0, vy: 0, path: null, pathT: 0, aiT: rnd(0, 0.3), aimA: null, idleA: face, stuckT: 0, stuckX: x, stuckY: y,
-    dodgeT: 0, dodgeA: 0, turn: kind === 'player' ? 9 : 4, deadT: 0 };
+    dodgeT: 0, dodgeA: 0, turn: kind === 'player' ? 14 : 4, deadT: 0 };
 }
 const slotActive = s => slots[s].type !== 'off';
 
@@ -306,6 +306,17 @@ function srcCounters(s) {
 const padIndexFor = s => slots.slice(0, s).filter(x => x.type === 'pad').length;
 
 /* ---------- Input reading ---------- */
+function oneEuro(minCut = 1.2, beta = 0.02) {
+  let x = null, dx = 0, t0 = 0;
+  const a = (cut, dt) => { const r = 2 * Math.PI * cut * dt; return r / (r + 1); };
+  return v => { const t = now() / 1000; if (x == null) { x = v; t0 = t; return v; } const dt = Math.max(1e-3, t - t0); t0 = t;
+    const d = (v - x) / dt; dx += a(1, dt) * (d - dx); x += a(minCut + beta * Math.abs(dx), dt) * (v - x); return x; };
+}
+function phoneAim(ph) {
+  if (!ph.fx) { ph.fx = oneEuro(); ph.fy = oneEuro(); }
+  if (ph.ax == null || ph.stamp !== ph.last) { ph.stamp = ph.last; ph.ax = ph.fx(ph.x * W); ph.ay = ph.fy(ph.y * H); }
+  return [ph.ax, ph.ay];
+}
 function readInput(s, tk) {
   const S = slots[s], o = { mx: 0, my: 0, ax: tk.x + Math.cos(tk.ta) * 120, ay: tk.y + Math.sin(tk.ta) * 120, fire: false, mine: false, live: true };
   const take = (k, v) => { if (v !== seen[s][k]) { seen[s][k] = v; return true; } return false; };
@@ -320,7 +331,7 @@ function readInput(s, tk) {
     if (p) { o.mx = p.lx; o.my = p.ly; o.ax = p.cx; o.ay = p.cy; o.fire = take('f', p.f); o.mine = take('m', p.m); } else o.live = false;
   } else if (S.type === 'phone') {
     const ph = phones.get(S.phone);
-    if (ph && now() - ph.last < 1500) { o.mx = ph.mx; o.my = ph.my; o.ax = ph.x * W; o.ay = ph.y * H; o.fire = take('f', ph.f); o.mine = take('m', ph.m); } else o.live = false;
+    if (ph && now() - ph.last < 1500) { o.mx = ph.mx; o.my = ph.my; [o.ax, o.ay] = phoneAim(ph); o.fire = take('f', ph.f); o.mine = take('m', ph.m); } else o.live = false;
   } else if (S.type === 'keys') {
     const k = c => keys.has(c);
     o.mx = (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0); o.my = (k('ArrowDown') ? 1 : 0) - (k('ArrowUp') ? 1 : 0);
@@ -345,7 +356,7 @@ function aimPoint(s) {
   if (S.type === 'touch') return [touch.ax, touch.ay];
   if (S.type === 'keys') { const tk = G.tanks.find(t => t.side === 0 && t.slot === s); return tk ? [tk.x + Math.cos(kb2.a) * 150, tk.y + Math.sin(kb2.a) * 150] : null; }
   if (S.type === 'pad') { const p = padState[padIndexFor(s)]; return p ? [p.cx, p.cy] : null; }
-  if (S.type === 'phone') { const ph = phones.get(S.phone); if (ph && now() - ph.last < 1500) return [ph.x * W, ph.y * H]; }
+  if (S.type === 'phone') { const ph = phones.get(S.phone); if (ph && now() - ph.last < 1500) return phoneAim(ph); }
   if (S.type === 'pad' && !padState[padIndexFor(s)] && s !== 0) return null;
   return s === 0 ? [mouse.x, mouse.y] : null;
 }
@@ -390,7 +401,8 @@ function steer(tk, ang, spd, dt) {
   let d = angDiff(ang, tk.a), rev = 1;
   if (Math.abs(d) > Math.PI / 2) { d = angDiff(ang + Math.PI, tk.a); rev = -1; }
   const turn = tk.turn * dt; tk.a += clamp(d, -turn, turn);
-  if (Math.abs(d) < 0.7) { const s = spd * (1 - Math.abs(d) / 0.7 * 0.6) * dt * rev; move(tk, Math.cos(tk.a) * s, Math.sin(tk.a) * s); }
+  const win = tk.side === 0 ? 1.2 : 0.7;
+  if (Math.abs(d) < win) { const s = spd * (1 - Math.abs(d) / win * 0.6) * dt * rev; move(tk, Math.cos(tk.a) * s, Math.sin(tk.a) * s); }
 }
 function separate() {
   const T = G.tanks;
@@ -1185,7 +1197,9 @@ async function initTV(code) {
   peer.on('disconnected', () => { setTimeout(() => { try { if (peer && peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (e) {} }, 3000); });
 }
 function onPadMsg(raw) {
-  const d = unwrap(raw); if (!d || typeof d !== 'object' || d.k !== 'pad' || typeof d.id !== 'string' || d.id.length > 40) return;
+  const d = unwrap(raw);
+  if (d && d.k === 'ping' && typeof d.id === 'string' && d.id.length <= 40 && Number.isFinite(d.t)) { tvSend({ k: 'pong', id: d.id, t: d.t }); return; }
+  if (!d || typeof d !== 'object' || d.k !== 'pad' || typeof d.id !== 'string' || d.id.length > 40) return;
   const s = d.s === 1 ? 1 : 0;
   let ph = phones.get(d.id);
   if (!ph) { ph = { f: fin(d.f, 0, 1e9, 0), m: fin(d.m, 0, 1e9, 0), p: fin(d.p, 0, 1e9, 0) }; phones.set(d.id, ph); }
@@ -1199,6 +1213,15 @@ function onPadMsg(raw) {
   ph.x = fin(d.x, 0, 1, ph.x ?? 0.6); ph.y = fin(d.y, 0, 1, ph.y ?? 0.5);
   ph.mx = fin(d.mx, -1, 1, 0); ph.my = fin(d.my, -1, 1, 0);
   ph.f = fin(d.f, 0, 1e9, ph.f); ph.m = fin(d.m, 0, 1e9, ph.m);
+  ph.last = now();
+  // act on a press the moment it arrives, not on the next drawn frame
+  if (slots[s].phone === d.id && (G.phase === 'play' || G.phase === 'clear') && !G.paused) {
+    const tk = G.tanks.find(t => t.side === 0 && t.slot === s && t.alive);
+    if (tk) {
+      if (ph.f !== seen[s].f) { seen[s].f = ph.f; const [ax, ay] = phoneAim(ph); tk.ta = Math.atan2(ay - tk.y, ax - tk.x); fire(tk); }
+      if (ph.m !== seen[s].m) { seen[s].m = ph.m; layMine(tk); }
+    }
+  }
   const p = fin(d.p, 0, 1e9, ph.p); if (p !== ph.p) { ph.p = p; togglePause(); }
   ph.gyro = !!d.g; ph.last = now();
   if (d.st === 1 && (G.phase === 'title' || G.phase === 'over' || G.phase === 'win')) startGame(+$('levelSel').value || 0);
@@ -1255,6 +1278,7 @@ async function connectRemote() {
   $('rStat').textContent = 'Connecting…';
   const onTv = raw => {
     let d = unwrap(raw); if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return; } }
+    if (d && d.k === 'pong' && d.id === R.id && Number.isFinite(d.t)) { const ms = now() - d.t; R.rtt = R.rtt ? R.rtt * 0.7 + ms * 0.3 : ms; R.lastTv = now(); return; }
     if (!d || d.k !== 'tv' || d.code !== R.code || !Array.isArray(d.s)) return;
     R.lastTv = now(); R.claimed = d.s[R.slot] === R.id;
   };
@@ -1283,20 +1307,26 @@ async function connectRemote() {
       R.send = o => { if (R.conn && R.conn.open) R.conn.send(o); else if (R.mq) R.mq.pub(topic(code, 'pad'), JSON.stringify(o)); };
     }
     $('rJoin').hidden = true; $('rPad').hidden = false;
-    clearInterval(R.timer); R.timer = setInterval(sendPad, 40);
+    clearInterval(R.timer); R.timer = setInterval(() => sendPad(false), 16);
     listenMotion();
   } catch (e) { $('rStat').textContent = 'Could not connect. Check the internet connection and the code, then try again.'; }
 }
-function sendPad() {
+function sendPad(force) {
   if (!R.send) return;
+  // 60 updates a second on the direct link, 30 through the relay; presses go out at once
+  const direct = R.conn && R.conn.open, gap = direct ? 15 : 32;
+  if (!force && now() - (R.lastAny || 0) < gap) return;
+  R.lastAny = now();
+  if (now() - (R.lastPing || 0) > 2000) { R.lastPing = now(); try { R.send({ k: 'ping', id: R.id, t: R.lastPing }); } catch (e) {} }
   const pk = [R.slot, R.claimed, R.x.toFixed(3), R.y.toFixed(3), R.mx.toFixed(2), R.my.toFixed(2), R.f, R.m, R.p, R.st].join();
-  const quiet = pk === R.lastPk && now() - R.lastSend < 250;
+  const quiet = !force && pk === R.lastPk && now() - R.lastSend < 250;
   if (!quiet) { R.lastPk = pk; R.lastSend = now(); }
   if (!quiet) try { R.send({ k: 'pad', id: R.id, s: R.slot, c: R.claimed ? 0 : 1, x: +R.x.toFixed(4), y: +R.y.toFixed(4), mx: +R.mx.toFixed(3), my: +R.my.toFixed(3), f: R.f, m: R.m, p: R.p, st: R.st, g: R.gyro ? 1 : 0 }); } catch (e) {}
   const ok = now() - R.lastTv < 2500;
   if (!R.since) R.since = now();
   const waitLong = !ok && now() - R.since > 6000;
-  $('rStat').textContent = ok ? (R.claimed ? `Player ${R.slot + 1} · connected to code ${R.code}` : 'Connected, joining…') : waitLong ? `Can't find code ${R.code}. Open ${INSIDE_CLAUDE ? 'hayjorg.github.io/tintread' : 'this same site'} on the big screen and check the code there.` : `Looking for the big screen with code ${R.code}…`;
+  const lag = R.rtt ? ` · ${Math.round(R.rtt / 2)} ms ${R.conn && R.conn.open ? 'direct' : 'relay'}` : '';
+  $('rStat').textContent = ok ? (R.claimed ? `Player ${R.slot + 1} · connected to code ${R.code}${lag}` : 'Connected, joining…') : waitLong ? `Can't find code ${R.code}. Open ${INSIDE_CLAUDE ? 'hayjorg.github.io/tintread' : 'this same site'} on the big screen and check the code there.` : `Looking for the big screen with code ${R.code}…`;
   if (ok) R.since = now();
   $('rStat').classList.toggle('good', ok && R.claimed);
   const dot = $('rDot'); dot.style.left = (R.x * 100) + '%'; dot.style.top = (R.y * 100) + '%';
@@ -1308,15 +1338,17 @@ $('aimPad').addEventListener('pointerdown', e => { padPt = [e.clientX, e.clientY
 $('aimPad').addEventListener('pointermove', e => {
   if (!padPt || padPt[2] !== e.pointerId) return;
   const box = $('aimPad').getBoundingClientRect();
-  R.x = clamp(R.x + (e.clientX - padPt[0]) / box.width * 1.3, 0, 1); R.y = clamp(R.y + (e.clientY - padPt[1]) / box.height * 1.3, 0, 1);
+  const dx = e.clientX - padPt[0], dy = e.clientY - padPt[1], sp = Math.hypot(dx, dy), k = 0.9 + Math.min(1.6, sp / 14);
+  R.x = clamp(R.x + dx / box.width * k * R.sens, 0, 1); R.y = clamp(R.y + dy / box.height * k * R.sens, 0, 1);
   padPt[0] = e.clientX; padPt[1] = e.clientY;
 });
 const padUp = () => { padPt = null; };
 $('aimPad').addEventListener('pointerup', padUp); $('aimPad').addEventListener('pointercancel', padUp);
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
-$('rFire').addEventListener('pointerdown', e => { e.preventDefault(); R.f++; R.st = 1; buzz(18); });
-$('rMine').addEventListener('pointerdown', e => { e.preventDefault(); R.m++; buzz(30); });
-$('rPauseB').addEventListener('click', () => { R.p++; });
+$('rFire').addEventListener('pointerdown', e => { e.preventDefault(); R.f++; R.st = 1; buzz(18); flashBtn('rFire'); sendPad(true); });
+$('rMine').addEventListener('pointerdown', e => { e.preventDefault(); R.m++; buzz(30); flashBtn('rMine'); sendPad(true); });
+function flashBtn(id) { const el = $(id); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+$('rPauseB').addEventListener('click', () => { R.p++; sendPad(true); });
 $('rCenter').addEventListener('click', () => { R.x = 0.5; R.y = 0.5; buzz(10); });
 $('rSens').addEventListener('input', e => { R.sens = +e.target.value; const s = store.get('remote', {}); s.sens = R.sens; store.set('remote', s); });
 // drive stick
@@ -1339,10 +1371,12 @@ function onMotion(e) {
   const g = e.accelerationIncludingGravity;
   if (g && g.z != null) R.flat = Math.abs(g.z) > Math.abs(g.y);
   let dt = e.interval || 16; dt = dt > 1 ? dt / 1000 : dt; dt = Math.min(dt, 0.05);
-  const dead = v => Math.abs(v) < 0.8 ? 0 : v;
-  const yaw = dead(R.flat ? rr2.alpha : rr2.gamma), pitch = dead(rr2.beta);
-  R.x = clamp(R.x - yaw * dt / 42 * R.sens, 0, 1);
-  R.y = clamp(R.y - pitch * dt / 30 * R.sens, 0, 1);
+  const soft = v => { const a = Math.abs(v); return a < 0.4 ? 0 : Math.sign(v) * (a - 0.4); };
+  const gain = v => 1 + Math.min(1.5, Math.abs(v) / 120);
+  const yaw = soft(R.flat ? rr2.alpha : rr2.gamma), pitch = soft(rr2.beta);
+  R.x = clamp(R.x - yaw * gain(yaw) * dt / 48 * R.sens, 0, 1);
+  R.y = clamp(R.y - pitch * gain(pitch) * dt / 34 * R.sens, 0, 1);
+  if (now() - (R.lastAny || 0) > 15) sendPad(false);
 }
 let motionOn = false;
 function listenMotion() { if (motionOn) return; motionOn = true; addEventListener('devicemotion', onMotion); }

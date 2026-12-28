@@ -87,6 +87,8 @@ body.remote #top,body.remote #stage{display:none}
 .ropts label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
 #rFire{grid-area:fire;border-radius:20px;border:0;background:var(--brick);color:#fff;font:400 28px Bungee,Impact,sans-serif;touch-action:none}
 #rFire:active{filter:brightness(1.2)}
+#rFire.hit,#rMine.hit{animation:hit .14s ease-out}
+@keyframes hit{from{transform:scale(.94);filter:brightness(1.5)}to{transform:none;filter:none}}
 #rMine{grid-area:mine;border-radius:20px;border:0;background:#4a3626;font:400 22px Bungee,Impact,sans-serif;touch-action:none}
 #rStick{grid-area:stick;justify-self:center;align-self:center;width:170px;height:170px;border-radius:50%;background:#2b1e14;border:2px solid #5b4330;display:grid;place-items:center;touch-action:none}
 #rKnob{width:70px;height:70px;border-radius:50%;background:var(--rc);pointer-events:none}
@@ -186,6 +188,6 @@ body.remote #top,body.remote #stage{display:none}
 </section>
 <script src="qrcode.js"></script>
 <script src="peerjs.min.js"></script>
-<script src="game.js?v=1798467129"></script>
+<script src="game.js?v=1798467743"></script>
 </body>
 </html>
