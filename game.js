@@ -4,7 +4,7 @@
 const COLS = 22, ROWS = 16, C = 40, W = COLS * C, H = ROWS * C, TAU = Math.PI * 2, RIM = 16;
 // Set after the first publish so the phone panel can show a QR code of this page.
 const INSIDE_CLAUDE = !!(window.claude && window.claude.use);
-const PAGE_URL = (!INSIDE_CLAUDE && location.protocol === 'https:') ? location.origin + location.pathname : (window.TT_PAGE_URL || '');
+const PAGE_URL = (!INSIDE_CLAUDE && location.protocol === 'https:') ? location.origin + location.pathname : 'https://hayjorg.github.io/tintread/';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -320,6 +320,15 @@ function readInput(s, tk) {
   } else if (S.type === 'touch') {
     o.mx = touch.mx; o.my = touch.my; o.ax = touch.ax; o.ay = touch.ay; o.fire = take('f', touch.f); o.mine = take('m', touch.m);
   }
+  if (!o.live && s === 0) { const m = readMouseKeys(s); m.live = true; m.fallback = true; return m; }
+  return o;
+}
+function readMouseKeys(s) {
+  const k = c => keys.has(c), ar = !slots.some(x => x.type === 'keys');
+  const o = { mx: (k('KeyD') || (ar && k('ArrowRight')) ? 1 : 0) - (k('KeyA') || (ar && k('ArrowLeft')) ? 1 : 0),
+    my: (k('KeyS') || (ar && k('ArrowDown')) ? 1 : 0) - (k('KeyW') || (ar && k('ArrowUp')) ? 1 : 0), ax: mouse.x, ay: mouse.y, fire: false, mine: false };
+  if (mouse.f !== (seen[s].mf ?? mouse.f)) o.fire = true; seen[s].mf = mouse.f;
+  if (mouse.m !== (seen[s].mm ?? mouse.m)) o.mine = true; seen[s].mm = mouse.m;
   return o;
 }
 function aimPoint(s) {
@@ -328,8 +337,9 @@ function aimPoint(s) {
   if (S.type === 'touch') return [touch.ax, touch.ay];
   if (S.type === 'keys') { const tk = G.tanks.find(t => t.side === 0 && t.slot === s); return tk ? [tk.x + Math.cos(kb2.a) * 150, tk.y + Math.sin(kb2.a) * 150] : null; }
   if (S.type === 'pad') { const p = padState[padIndexFor(s)]; return p ? [p.cx, p.cy] : null; }
-  if (S.type === 'phone') { const ph = phones.get(S.phone); return ph && now() - ph.last < 1500 ? [ph.x * W, ph.y * H] : null; }
-  return null;
+  if (S.type === 'phone') { const ph = phones.get(S.phone); if (ph && now() - ph.last < 1500) return [ph.x * W, ph.y * H]; }
+  if (S.type === 'pad' && !padState[padIndexFor(s)] && s !== 0) return null;
+  return s === 0 ? [mouse.x, mouse.y] : null;
 }
 const dz = v => Math.abs(v) < 0.22 ? 0 : (v - Math.sign(v) * 0.22) / 0.78;
 let padsSeen = 0;
@@ -975,10 +985,12 @@ function renderOverlays() {
 let hudLast = '';
 function hudTick() {
   if (G.phase === 'title') return;
-  const txt = `${G.level + 1}|${G.lives}|${enemiesLeft()}|${slots.map(s => s.type + (s.phone || '')).join()}`;
+  const fb = (slots[0].type === 'phone' && !(phones.get(slots[0].phone) && now() - phones.get(slots[0].phone).last < 1500)) || (slots[0].type === 'pad' && !padState[padIndexFor(0)]);
+  const txt = `${G.level + 1}|${G.lives}|${enemiesLeft()}|${fb}|${slots.map(s => s.type + (s.phone || '')).join()}`;
   if (txt === hudLast) return; hudLast = txt;
   $('hLevel').textContent = `Level ${G.level + 1} · ${LEVELS[G.level].name}`;
   $('hLives').textContent = `${G.lives} ${G.lives === 1 ? 'life' : 'lives'}`;
+  $('hNote').hidden = !fb; $('hNote').textContent = slots[0].type === 'phone' ? 'No phone connected, so Player 1 uses the mouse and keys' : 'No gamepad found, so Player 1 uses the mouse and keys';
   $('hEnemies').textContent = `${enemiesLeft()} enemy left`.replace('enemy left', enemiesLeft() === 1 ? 'enemy left' : 'enemies left');
 }
 
@@ -1103,7 +1115,7 @@ async function initTV(code) {
     if (e && e.type === 'unavailable-id') { roomCode = makeCode(); initTV(roomCode); return; }
     $('pState').textContent = 'Pairing link problem (' + (e && e.type || 'network') + '). Check the internet connection, then reopen Phone setup.';
   });
-  peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+  peer.on('disconnected', () => { setTimeout(() => { try { if (peer && peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (e) {} }, 3000); });
 }
 function onPadMsg(raw) {
   const d = unwrap(raw); if (!d || typeof d !== 'object' || d.k !== 'pad' || typeof d.id !== 'string' || d.id.length > 40) return;
@@ -1128,9 +1140,11 @@ function renderPhoneList() {
   el.innerHTML = slots.map((S, i) => `<li>Player ${i + 1}: ${S.type === 'phone' && S.phone ? (phones.get(S.phone) && now() - phones.get(S.phone).last < 2000 ? 'phone connected' : 'phone paired, not heard from lately') : 'no phone yet'}</li>`).join('');
 }
 setInterval(() => { if (!$('phones').hidden) renderPhoneList(); }, 1000);
+const SITE = 'https://hayjorg.github.io/tintread/';
 function openPhonePanel() {
   $('phones').hidden = false;
-  if (!sub) initTV();
+  if (INSIDE_CLAUDE) { document.body.classList.add('inclaude'); }
+  else if (!sub && !peer) initTV();
   const q = $('pQR');
   if (PAGE_URL && window.qrcode && q && !q.dataset.done) {
     try {
@@ -1162,6 +1176,7 @@ document.querySelectorAll('#rSlots button').forEach(b => b.addEventListener('cli
 $('rBack').addEventListener('click', () => { document.body.classList.remove('remote'); $('remote').hidden = true; clearInterval(R.timer); });
 $('rGo').addEventListener('click', connectRemote);
 async function connectRemote() {
+  if (INSIDE_CLAUDE) { $('rStat').textContent = 'Phone controllers work on the game site. Open hayjorg.github.io/tintread in Chrome on this phone and on the big screen.'; return; }
   const code = ($('rCode').value || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
   $('rCode').value = code;
   if (code.length !== 4) { $('rStat').textContent = 'Type the 4-letter code from the TV.'; return; }
@@ -1202,7 +1217,10 @@ function sendPad() {
   if (!R.send) return;
   try { R.send({ k: 'pad', id: R.id, s: R.slot, c: R.claimed ? 0 : 1, x: +R.x.toFixed(4), y: +R.y.toFixed(4), mx: +R.mx.toFixed(3), my: +R.my.toFixed(3), f: R.f, m: R.m, p: R.p, st: R.st, g: R.gyro ? 1 : 0 }); } catch (e) {}
   const ok = now() - R.lastTv < 2500;
-  $('rStat').textContent = ok ? (R.claimed ? `Player ${R.slot + 1} · connected to code ${R.code}` : 'Connected, joining…') : `Looking for the TV with code ${R.code}…`;
+  if (!R.since) R.since = now();
+  const waitLong = !ok && now() - R.since > 6000;
+  $('rStat').textContent = ok ? (R.claimed ? `Player ${R.slot + 1} · connected to code ${R.code}` : 'Connected, joining…') : waitLong ? `Can't find code ${R.code}. Open ${INSIDE_CLAUDE ? 'hayjorg.github.io/tintread' : 'this same site'} on the big screen and check the code there.` : `Looking for the big screen with code ${R.code}…`;
+  if (ok) R.since = now();
   $('rStat').classList.toggle('good', ok && R.claimed);
   const dot = $('rDot'); dot.style.left = (R.x * 100) + '%'; dot.style.top = (R.y * 100) + '%';
   R.st = 0;
@@ -1284,6 +1302,7 @@ function boot(data) {
   if (data.phase === 'play' && Number.isInteger(data.level) && LEVELS[data.level]) { G.lives = data.lives || 4; G.startTime = now(); loadLevel(data.level); setPhase('intro'); }
   const saved = store.get('remote', null);
   if (location.hash === '#remote' || (saved && saved.gyro && Date.now() - saved.t < 3 * 60 * 1000)) { if (saved) { saved.gyro = false; store.set('remote', saved); } startRemoteUI(true); }
+  if (!INSIDE_CLAUDE && window.Peer && !document.body.classList.contains('remote')) initTV(roomCode);
   requestAnimationFrame(frame);
 }
 const hot = window.claude && window.claude.hot;
