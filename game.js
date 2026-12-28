@@ -1332,6 +1332,7 @@ function sendPad(force) {
   if (!R.since) R.since = now();
   const waitLong = !ok && now() - R.since > 6000;
   const lag = R.rtt ? ` · ${Math.round(R.rtt / 2)} ms ${R.conn && R.conn.open ? 'direct' : 'relay'}` : '';
+  $('rHint').hidden = false; if (R.rtt && !(R.conn && R.conn.open) && !R.gyro) $('rHint').textContent = 'Using the backup relay. For the quickest controls, put this phone on the same wifi as the big screen.';
   $('rStat').textContent = ok ? (R.claimed ? `Player ${R.slot + 1} · connected to code ${R.code}${lag}` : 'Connected, joining…') : waitLong ? `Can't find code ${R.code}. Open ${INSIDE_CLAUDE ? 'hayjorg.github.io/tintread' : 'this same site'} on the big screen and check the code there.` : `Looking for the big screen with code ${R.code}…`;
   if (ok) R.since = now();
   $('rStat').classList.toggle('good', ok && R.claimed);
