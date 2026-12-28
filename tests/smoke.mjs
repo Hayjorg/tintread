@@ -57,11 +57,11 @@ R.logic = await p.evaluate(() => {
   G.mines[0].fuse = 0.01; T.update(1 / 60); T.update(1/60);
   out.crateGone = G.grid[crateR][crateC] === 0; out.enemyBlown = !e2.alive;
   // level clear
-  G.tanks.forEach(t => { if (t.side) t.alive = false; }); T.update(1 / 60); out.clearPhase = G.phase;
+  G.tanks.forEach(t => { if (t.side) t.alive = false; }); for (let q = 0; q < 12; q++) T.update(1 / 60); out.clearPhase = G.phase;
   // co-op: one down keeps playing, both down -> 'down'
   T.loadLevel(0); G.phase = 'play'; const ps = G.tanks.filter(t => t.side === 0); out.players = ps.length;
-  ps[0].alive = false; T.update(1 / 60); out.oneDown = G.phase;
-  ps[1].alive = false; T.update(1 / 60); out.bothDown = G.phase;
+  ps[0].alive = false; for (let q = 0; q < 12; q++) T.update(1 / 60); out.oneDown = G.phase;
+  ps[1].alive = false; for (let q = 0; q < 12; q++) T.update(1 / 60); out.bothDown = G.phase;
   // phone claim
   G.phase = 'title';
   T.onPadMsg({ k: 'pad', id: 'ptest', s: 1, c: 1, x: 0.25, y: 0.75, mx: 1, my: 0, f: 3, m: 0, p: 0 });

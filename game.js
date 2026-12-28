@@ -272,7 +272,7 @@ const slotActive = s => slots[s].type !== 'off';
 
 function loadLevel(i) {
   const L = LEVELS[i];
-  G.level = i; G.grid = []; G.tanks = []; G.shells = []; G.mines = []; G.parts = []; G.marks = []; G.decals = []; G.chain = [];
+  G.level = i; G.freeze = 0; G.grid = []; G.tanks = []; G.shells = []; G.mines = []; G.parts = []; G.marks = []; G.decals = []; G.chain = [];
   for (let r = 0; r < ROWS; r++) {
     const row = (L.map[r] || '').padEnd(COLS, '.').slice(0, COLS); G.grid.push([]);
     for (let c = 0; c < COLS; c++) {
@@ -426,6 +426,9 @@ function fire(tk) {
   if (shellSolid(bx, by)) { puff(bx, by, 4); sfx('fizz'); return false; }
   G.shells.push({ x: bx, y: by, vx: ca * t.shellSpeed, vy: sa * t.shellSpeed, b: t.bounces, owner: tk, age: 0, fast: !!t.fast, trail: [] });
   tk.shellsOut++;
+  tk.recoil = 1;
+  if (tk.side === 0) { move(tk, -ca * 2.5, -sa * 2.5); G.shake = Math.min(16, G.shake + 1.6); tk.fireT = G.t; }
+  G.parts.push({ k: 'flash', x: bx + ca * 4, y: by + sa * 4, a: tk.ta, life: 0, max: 0.07, size: 13 });
   for (let i = 0; i < 5; i++) G.parts.push({ k: 'smoke', x: bx, y: by, vx: ca * rnd(20, 60) + rnd(-20, 20), vy: sa * rnd(20, 60) + rnd(-20, 20), life: 0, max: rnd(0.3, 0.6), size: rnd(4, 7) });
   sfx(t.fast ? 'rocket' : 'shoot', tk.side);
   return true;
@@ -503,6 +506,11 @@ function killTank(tk, by) {
   if (!tk.alive) return;
   tk.alive = false; tk.deadT = G.t;
   if (tk.side === 1) G.kills++;
+  G.freeze = Math.max(G.freeze || 0, tk.side === 0 ? 0.16 : 0.06);
+  G.flashT = G.t; G.flashCol = tk.side === 0 ? 'rgba(255,90,60,' : 'rgba(255,245,210,';
+  const pidOf = t => t && t.side === 0 && slots[t.slot].type === 'phone' ? slots[t.slot].phone : null;
+  if (tk.side === 1 && pidOf(by)) tvSend({ k: 'fx', id: pidOf(by), e: 'kill' });
+  if (tk.side === 0 && pidOf(tk)) tvSend({ k: 'fx', id: pidOf(tk), e: 'down' });
   G.shake = Math.min(16, G.shake + 7);
   for (let i = 0; i < 20; i++) { const a = rnd(0, TAU), v = rnd(40, 170); G.parts.push({ k: 'fire', x: tk.x, y: tk.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rnd(0.3, 0.7), size: rnd(6, 14) }); }
   for (let i = 0; i < 10; i++) { const a = rnd(0, TAU), v = rnd(60, 200); G.parts.push({ k: 'chip', x: tk.x, y: tk.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rnd(0.5, 0.9), size: rnd(3, 6), col: tk.body, rot: rnd(0, TAU) }); }
@@ -689,7 +697,8 @@ function update(dt) {
   if (keys.has('Period') || keys.has('KeyL')) kb2.a += 3.2 * dt;
   if (G.paused) return;
   if (G.phase === 'intro' && G.phaseT > 1.9) setPhase('play');
-  if (G.phase === 'play' || G.phase === 'clear' || G.phase === 'down' || G.phase === 'intro') { if (G.phase !== 'intro') sim(dt); else for (const tk of G.tanks) if (tk.side === 0 && tk.alive) { const ap = aimPoint(tk.slot); if (ap) tk.ta = Math.atan2(ap[1] - tk.y, ap[0] - tk.x); } }
+  if (G.freeze > 0) { G.freeze -= dt; }
+  else if (G.phase === 'play' || G.phase === 'clear' || G.phase === 'down' || G.phase === 'intro') { if (G.phase !== 'intro') sim(dt); else for (const tk of G.tanks) if (tk.side === 0 && tk.alive) { const ap = aimPoint(tk.slot); if (ap) tk.ta = Math.atan2(ap[1] - tk.y, ap[0] - tk.x); } }
   if (G.phase === 'clear' && G.phaseT > 2.4) nextLevel();
   if (G.phase === 'down' && G.phaseT > 2.4) afterDown();
   for (let i = G.parts.length - 1; i >= 0; i--) {
@@ -698,6 +707,7 @@ function update(dt) {
     if (p.vx != null) { p.x += p.vx * dt; p.y += p.vy * dt; const f = p.k === 'chip' ? 0.9 : 0.93; p.vx *= Math.pow(f, dt * 60); p.vy *= Math.pow(f, dt * 60); }
   }
   G.shake *= Math.pow(0.86, dt * 60);
+  for (const tk of G.tanks) if (tk.recoil) tk.recoil = Math.max(0, tk.recoil - dt * 9);
   hudTick();
 }
 
@@ -779,9 +789,11 @@ function drawTank(tk) {
   c.fillStyle = tk.dark; for (const [x, y] of [[-11, -6], [11, -6], [-11, 4], [11, 4]]) { c.beginPath(); c.arc(x, y, 1.4, 0, TAU); c.fill(); }
   if (tk.trim) { c.fillStyle = tk.trim; c.fillRect(-14, 4, 28, 3); }
   c.rotate(tk.ta - tk.a);
+  const kick = (tk.recoil || 0) * 5; c.translate(-kick, 0);
   c.fillStyle = tk.dark; rr(c, 2, -3.5, 24, 7, 2); c.fill();
   c.fillStyle = tk.body; rr(c, 2, -2.5, 22, 4, 2); c.fill();
   c.fillStyle = tk.dark; c.fillRect(22, -4.5, 5, 9);
+  c.translate(kick, 0);
   c.fillStyle = tk.dark; c.beginPath(); c.arc(0, 0, 10, 0, TAU); c.fill();
   c.fillStyle = tk.body; c.beginPath(); c.arc(-0.5, -1, 8.5, 0, TAU); c.fill();
   c.fillStyle = tk.trim || 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(-2, -2.5, 3, 0, TAU); c.fill();
@@ -800,7 +812,8 @@ function drawCross(s) {
   c.beginPath(); c.moveTo(tk.x + Math.cos(tk.ta) * 26, tk.y + Math.sin(tk.ta) * 26); c.lineTo(x, y); c.stroke();
   c.setLineDash([]); c.globalAlpha = 1;
   c.lineWidth = 3; c.strokeStyle = 'rgba(40,20,5,.55)'; c.beginPath(); c.arc(x, y, 13, 0, TAU); c.stroke();
-  c.lineWidth = 2.5; c.strokeStyle = col; c.beginPath(); c.arc(x, y, 13, 0, TAU); c.stroke();
+  const pulse = tk.fireT != null ? Math.max(0, 1 - (G.t - tk.fireT) / 0.18) : 0;
+  c.lineWidth = 2.5 + pulse * 2; c.strokeStyle = col; c.beginPath(); c.arc(x, y, 13 + pulse * 7, 0, TAU); c.stroke();
   c.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(x + dx * 8, y + dy * 8); c.lineTo(x + dx * 19, y + dy * 19); } c.stroke();
   c.fillStyle = col; c.beginPath(); c.arc(x, y, 2.5, 0, TAU); c.fill();
   c.restore();
@@ -853,9 +866,11 @@ function draw() {
     else if (p.k === 'smoke') { c.fillStyle = '#6d6259'; c.globalAlpha = 0.45 * (1 - k); c.beginPath(); c.arc(p.x, p.y, p.size * (0.7 + k), 0, TAU); c.fill(); }
     else if (p.k === 'spark') { c.strokeStyle = '#fff4c2'; c.globalAlpha = 1 - k; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03); c.stroke(); }
     else if (p.k === 'chip') { c.save(); c.translate(p.x, p.y); c.rotate(p.rot + k * 8); c.globalAlpha = 1 - k * k; c.fillStyle = p.col; c.fillRect(-p.size / 2, -p.size / 2, p.size, p.size); c.restore(); }
+    else if (p.k === 'flash') { c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.globalAlpha = 1 - k; c.fillStyle = '#fff6c8'; c.beginPath(); c.moveTo(-2, -5); c.lineTo(p.size, 0); c.lineTo(-2, 5); c.closePath(); c.fill(); c.fillStyle = '#ffd15a'; c.beginPath(); c.arc(0, 0, 5 * (1 - k) + 2, 0, TAU); c.fill(); c.restore(); }
     else if (p.k === 'ring') { c.strokeStyle = '#fff1b0'; c.globalAlpha = 1 - k; c.lineWidth = 6 * (1 - k); c.beginPath(); c.arc(p.x, p.y, p.size * (0.3 + 0.7 * k), 0, TAU); c.stroke(); }
     c.globalAlpha = 1;
   }
+  if (G.flashT != null && G.t - G.flashT < 0.12) { c.fillStyle = G.flashCol + (0.22 * (1 - (G.t - G.flashT) / 0.12)) + ')'; c.fillRect(0, 0, W, H); }
   for (let s2 = 0; s2 < 2; s2++) if (slotActive(s2)) drawCross(s2);
   // banner
   const B = banner();
@@ -1283,6 +1298,7 @@ async function connectRemote() {
   $('rStat').textContent = 'Connecting…';
   const onTv = raw => {
     let d = unwrap(raw); if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return; } }
+    if (d && d.k === 'fx' && d.id === R.id) { buzz(d.e === 'down' ? [120, 60, 220] : [25, 40, 25]); const el = $('rStat'); el.classList.remove('fx'); void el.offsetWidth; el.classList.add('fx'); return; }
     if (d && d.k === 'pong' && d.id === R.id && Number.isFinite(d.t)) { const ms = now() - d.t; R.rtt = R.rtt ? R.rtt * 0.7 + ms * 0.3 : ms; R.lastTv = now(); return; }
     if (!d || d.k !== 'tv' || d.code !== R.code || !Array.isArray(d.s)) return;
     R.lastTv = now(); R.claimed = d.s[R.slot] === R.id;
