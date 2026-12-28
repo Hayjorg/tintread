@@ -1085,10 +1085,53 @@ async function getRoom() {
   try { room = window.claude && window.claude.use ? await window.claude.use('room') : null; } catch (e) { room = null; }
   return room;
 }
-// Two ways to pair: the Claude page's live room, or (when hosted on its own site) a PeerJS link.
-let peer = null; const conns = new Set();
+
+/* A tiny MQTT-over-WebSocket client (publish and subscribe, QoS 0). Phones and the big screen
+   meet on a free public broker, which works through any network, even when a direct link can't. */
+const BROKER = window.TT_BROKER || 'wss://broker.hivemq.com:8884/mqtt';
+function miniMqtt(url, onMsg, onState) {
+  let ws = null, up = false, stop = false, backoff = 1000, ping = null;
+  const subs = new Set(), enc = new TextEncoder(), dec = new TextDecoder();
+  const vlen = n => { const o = []; do { let b = n % 128; n = Math.floor(n / 128); if (n > 0) b |= 128; o.push(b); } while (n > 0); return o; };
+  const str = x => { const b = enc.encode(x); return [b.length >> 8, b.length & 255, ...b]; };
+  const pkt = (h, body) => new Uint8Array([h, ...vlen(body.length), ...body]);
+  const send = u => { try { if (ws && ws.readyState === 1) ws.send(u); } catch (e) {} };
+  const subPkt = t => send(pkt(0x82, [0, 1, ...str(t), 0]));
+  function parse(d) {
+    let i = 0;
+    while (i < d.length) {
+      const h = d[i]; let mul = 1, l = 0, j = i + 1, b;
+      do { b = d[j++]; l += (b & 127) * mul; mul *= 128; } while (b & 128 && j < d.length);
+      const body = d.subarray(j, j + l); i = j + l;
+      const type = h >> 4;
+      if (type === 2 && body[1] === 0) { up = true; backoff = 1000; subs.forEach(subPkt); clearInterval(ping); ping = setInterval(() => send(new Uint8Array([0xC0, 0])), 25000); onState && onState(true); }
+      else if (type === 3) { const tl = (body[0] << 8) | body[1], q = (h >> 1) & 3, off = 2 + tl + (q ? 2 : 0); try { onMsg(dec.decode(body.subarray(2, 2 + tl)), dec.decode(body.subarray(off))); } catch (e) {} }
+    }
+  }
+  function open() {
+    try { ws = new WebSocket(url, 'mqtt'); } catch (e) { retry(); return; }
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => send(pkt(0x10, [...str('MQTT'), 4, 2, 0, 60, ...str('tt' + Math.random().toString(36).slice(2, 12))]));
+    ws.onmessage = e => parse(new Uint8Array(e.data));
+    ws.onclose = () => { up = false; clearInterval(ping); onState && onState(false); retry(); };
+    ws.onerror = () => {};
+  }
+  function retry() { if (stop) return; setTimeout(open, backoff); backoff = Math.min(backoff * 2, 8000); }
+  open();
+  return {
+    sub(t) { subs.add(t); if (up) subPkt(t); },
+    pub(t, m) { if (up) send(pkt(0x30, [...str(t), ...enc.encode(m)])); },
+    get up() { return up; },
+    close() { stop = true; clearInterval(ping); try { send(new Uint8Array([0xE0, 0])); ws && ws.close(); } catch (e) {} }
+  };
+}
+const topic = (code, k) => `tintread/v1/${code}/${k}`;
+
+// Ways to pair: the Claude page's live room, or (when hosted on its own site) a PeerJS link.
+let peer = null, mq = null; const conns = new Set();
 function tvSend(obj) {
   if (sub) { try { sub.emit('tv', obj); } catch (e) {} }
+  if (mq) mq.pub(topic(roomCode, 'tv'), JSON.stringify(obj));
   for (const c of conns) { try { if (c.open) c.send(obj); } catch (e) {} }
 }
 async function initTV(code) {
@@ -1101,11 +1144,14 @@ async function initTV(code) {
     try { sub = await r.join('tintread-' + roomCode); sub.on('pad', onPadMsg); $('pState').textContent = 'Ready for phones.'; return; }
     catch (e) { sub = null; }
   }
-  if (!window.Peer) { $('pState').textContent = 'Phone pairing is not available here. Mouse, keyboard and gamepads still work.'; return; }
-  $('pState').textContent = 'Opening the pairing link…';
+  if (mq) mq.close();
+  mq = miniMqtt(BROKER, (t, m) => { if (t === topic(roomCode, 'pad')) { try { onPadMsg(JSON.parse(m)); } catch (e) {} } },
+    on => { $('pState').textContent = on ? 'Ready for phones.' : 'Reconnecting to the pairing server…'; });
+  mq.sub(topic(roomCode, 'pad'));
+  if (!window.Peer) return;
   try { if (peer) peer.destroy(); } catch (e) {}
   peer = new window.Peer('tintread-tv-' + roomCode.toLowerCase(), window.TT_PEER_OPTS || {});
-  peer.on('open', () => { $('pState').textContent = 'Ready for phones.'; });
+
   peer.on('connection', c => {
     conns.add(c);
     c.on('data', d => { if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return; } } onPadMsg(d); });
@@ -1113,7 +1159,7 @@ async function initTV(code) {
   });
   peer.on('error', e => {
     if (e && e.type === 'unavailable-id') { roomCode = makeCode(); initTV(roomCode); return; }
-    $('pState').textContent = 'Pairing link problem (' + (e && e.type || 'network') + '). Check the internet connection, then reopen Phone setup.';
+
   });
   peer.on('disconnected', () => { setTimeout(() => { try { if (peer && peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (e) {} }, 3000); });
 }
@@ -1169,7 +1215,7 @@ function startRemoteUI(resume) {
   const saved = store.get('remote', null);
   if (saved && Date.now() - saved.t < 30 * 60 * 1000) { $('rCode').value = saved.code || ''; R.slot = saved.slot === 1 ? 1 : 0; R.sens = saved.sens || 1; $('rSens').value = R.sens; }
   markSlot();
-  if (resume && saved && saved.code) connectRemote();
+  if (resume === 'reload' && saved && saved.code) connectRemote();
 }
 function markSlot() { for (const b of document.querySelectorAll('#rSlots button')) b.classList.toggle('on', +b.dataset.s === R.slot); document.documentElement.style.setProperty('--rc', PCOL[R.slot].body); }
 document.querySelectorAll('#rSlots button').forEach(b => b.addEventListener('click', () => { R.slot = +b.dataset.s; R.claimed = false; markSlot(); }));
@@ -1194,20 +1240,24 @@ async function connectRemote() {
       if (R.sub && R.sub.leave) try { R.sub.leave(); } catch (e) {}
       R.sub = await r.join('tintread-' + code); R.sub.on('tv', onTv);
       R.send = o => R.sub.emit('pad', o);
-    } else if (window.Peer) {
-      try { if (R.peer) R.peer.destroy(); } catch (e) {}
-      R.peer = new window.Peer(window.TT_PEER_OPTS || {});
-      await new Promise((ok, bad) => { R.peer.on('open', ok); R.peer.on('error', bad); setTimeout(() => bad(new Error('timeout')), 9000); });
-      const link = () => {
-        R.conn = R.peer.connect('tintread-tv-' + code.toLowerCase(), { reliable: false, serialization: 'json' });
-        R.conn.on('data', onTv);
-        R.conn.on('close', () => setTimeout(link, 1000));
-        R.conn.on('error', () => setTimeout(link, 1500));
-      };
-      link();
-      R.peer.on('error', e => { if (e && e.type === 'peer-unavailable') $('rStat').textContent = 'No game is showing that code. Check the code on the big screen.'; });
-      R.send = o => { if (R.conn && R.conn.open) R.conn.send(o); };
-    } else { $('rStat').textContent = 'This phone could not reach the game. Check the internet connection.'; return; }
+    } else {
+      if (R.mq) R.mq.close();
+      R.mq = miniMqtt(BROKER, (t, m) => { if (t === topic(code, 'tv')) { try { onTv(JSON.parse(m)); } catch (e) {} } });
+      R.mq.sub(topic(code, 'tv'));
+      if (window.Peer) {
+        try { if (R.peer) R.peer.destroy(); } catch (e) {}
+        R.peer = new window.Peer(window.TT_PEER_OPTS || {});
+        const link = () => {
+          if (!R.peer || R.peer.destroyed) return;
+          R.conn = R.peer.connect('tintread-tv-' + code.toLowerCase(), { reliable: false, serialization: 'json' });
+          R.conn.on('data', onTv);
+          R.conn.on('close', () => setTimeout(link, 3000));
+        };
+        R.peer.on('open', link);
+        R.peer.on('error', () => {});
+      }
+      R.send = o => { if (R.conn && R.conn.open) R.conn.send(o); else if (R.mq) R.mq.pub(topic(code, 'pad'), JSON.stringify(o)); };
+    }
     $('rJoin').hidden = true; $('rPad').hidden = false;
     clearInterval(R.timer); R.timer = setInterval(sendPad, 40);
     listenMotion();
@@ -1215,7 +1265,10 @@ async function connectRemote() {
 }
 function sendPad() {
   if (!R.send) return;
-  try { R.send({ k: 'pad', id: R.id, s: R.slot, c: R.claimed ? 0 : 1, x: +R.x.toFixed(4), y: +R.y.toFixed(4), mx: +R.mx.toFixed(3), my: +R.my.toFixed(3), f: R.f, m: R.m, p: R.p, st: R.st, g: R.gyro ? 1 : 0 }); } catch (e) {}
+  const pk = [R.slot, R.claimed, R.x.toFixed(3), R.y.toFixed(3), R.mx.toFixed(2), R.my.toFixed(2), R.f, R.m, R.p, R.st].join();
+  const quiet = pk === R.lastPk && now() - R.lastSend < 250;
+  if (!quiet) { R.lastPk = pk; R.lastSend = now(); }
+  if (!quiet) try { R.send({ k: 'pad', id: R.id, s: R.slot, c: R.claimed ? 0 : 1, x: +R.x.toFixed(4), y: +R.y.toFixed(4), mx: +R.mx.toFixed(3), my: +R.my.toFixed(3), f: R.f, m: R.m, p: R.p, st: R.st, g: R.gyro ? 1 : 0 }); } catch (e) {}
   const ok = now() - R.lastTv < 2500;
   if (!R.since) R.since = now();
   const waitLong = !ok && now() - R.since > 6000;
@@ -1301,7 +1354,8 @@ function boot(data) {
   if (data.code) roomCode = data.code;
   if (data.phase === 'play' && Number.isInteger(data.level) && LEVELS[data.level]) { G.lives = data.lives || 4; G.startTime = now(); loadLevel(data.level); setPhase('intro'); }
   const saved = store.get('remote', null);
-  if (location.hash === '#remote' || (saved && saved.gyro && Date.now() - saved.t < 3 * 60 * 1000)) { if (saved) { saved.gyro = false; store.set('remote', saved); } startRemoteUI(true); }
+  const reload = saved && saved.gyro && Date.now() - saved.t < 3 * 60 * 1000;
+  if (location.hash === '#remote' || reload) { if (saved) { saved.gyro = false; store.set('remote', saved); } startRemoteUI(reload ? 'reload' : false); }
   if (!INSIDE_CLAUDE && window.Peer && !document.body.classList.contains('remote')) initTV(roomCode);
   requestAnimationFrame(frame);
 }
@@ -1310,5 +1364,5 @@ if (hot && hot.snapshot) hot.snapshot(() => ({ code: roomCode, level: G.level, l
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 
 // test hooks
-window.__tt = { net: () => ({ peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
+window.__tt = { net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
 }
