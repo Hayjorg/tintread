@@ -773,6 +773,8 @@ function separate() {
 }
 
 /* ---------- Firing, shells, mines ---------- */
+const pidOf = t => t && t.side === 0 && slots[t.slot].type === 'phone' ? slots[t.slot].phone : null; // the phone driving this tank
+let shotN = 0;
 function fire(tk) {
   const t = tk.t;
   if (tk.cd > 0 || tk.shellsOut >= t.maxShells) return false;
@@ -789,6 +791,7 @@ function fire(tk) {
   G.parts.push({ k: 'flash', x: bx + ca * 4, y: by + sa * 4, a: tk.ta, life: 0, max: 0.07, size: 13 });
   for (let i = 0; i < 5; i++) G.parts.push({ k: 'smoke', x: bx, y: by, vx: ca * rnd(20, 60) + rnd(-20, 20), vy: sa * rnd(20, 60) + rnd(-20, 20), life: 0, max: rnd(0.3, 0.6), size: rnd(4, 7) });
   sfx(t.fast ? 'rocket' : 'shoot', tk.side);
+  if (pidOf(tk)) tvSend({ k: 'fx', id: pidOf(tk), e: 'shot', n: ++shotN }); // the shooter's phone kicks
   return true;
 }
 function killShell(i, fx) { const s = G.shells[i]; s.owner.shellsOut = Math.max(0, s.owner.shellsOut - 1); G.shells.splice(i, 1); if (fx) puff(s.x, s.y, 6); }
@@ -930,7 +933,6 @@ function killTank(tk, by) {
   if (tk.side === 1) G.kills++;
   G.freeze = Math.max(G.freeze || 0, tk.side === 0 ? 0.16 : 0.06);
   G.flashT = G.t; G.flashCol = tk.side === 0 ? 'rgba(255,90,60,' : 'rgba(255,245,210,';
-  const pidOf = t => t && t.side === 0 && slots[t.slot].type === 'phone' ? slots[t.slot].phone : null;
   if (tk.side === 1 && pidOf(by)) tvSend({ k: 'fx', id: pidOf(by), e: 'kill' });
   if (tk.side === 0 && pidOf(tk)) tvSend({ k: 'fx', id: pidOf(tk), e: 'down' });
   G.shake = Math.min(16, G.shake + 7);
@@ -2085,6 +2087,7 @@ async function connectRemote() {
   $('rStat').textContent = 'Connecting…';
   const onTv = raw => {
     let d = unwrap(raw); if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return; } }
+    if (d && d.k === 'fx' && d.id === R.id && d.e === 'shot') { if (d.n !== R.shotN) { R.shotN = d.n; buzz(SHOT_BUZZ); } return; } // same number twice: it came over both links
     if (d && d.k === 'fx' && d.id === R.id) { buzz(d.e === 'down' ? [120, 60, 220] : [25, 40, 25]); const el = $('rStat'); el.classList.remove('fx'); void el.offsetWidth; el.classList.add('fx'); return; }
     if (d && d.k === 'pong' && d.id === R.id && Number.isFinite(d.t)) { const ms = now() - d.t; R.rtt = R.rtt ? R.rtt * 0.7 + ms * 0.3 : ms; R.lastTv = now(); return; }
     if (d && d.k === 'sig' && d.to === R.id && R.rtc && d.r === R.rtc.r) { const sdp = sigJoin(d); if (sdp && !R.rtc.answered) { R.rtc.answered = true; R.rtc.pc.setRemoteDescription({ type: 'answer', sdp }).catch(() => {}); } return; }
@@ -2173,6 +2176,7 @@ $('aimPad').addEventListener('pointermove', e => {
 const padUp = () => { padPt = null; };
 $('aimPad').addEventListener('pointerup', padUp); $('aimPad').addEventListener('pointercancel', padUp);
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+const SHOT_BUZZ = 60; // ms. The 18 ms tick on the press is too short to feel on many phones.
 const PRESS = [];
 $('rFire').addEventListener('pointerdown', e => { e.preventDefault(); R.f++; PRESS.push([R.f, Date.now()]); if (PRESS.length > 200) PRESS.shift(); R.st = 1; buzz(18); flashBtn('rFire'); sendPad(true); });
 $('rMine').addEventListener('pointerdown', e => { e.preventDefault(); R.m++; buzz(30); flashBtn('rMine'); sendPad(true); });

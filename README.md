@@ -33,6 +33,7 @@ All art and sound are drawn and synthesized in code.
 ## Testing
 - `tests/smoke.mjs`: checks every level's layout, the game rules (bounces, shell vs shell, mine blasts, co-op), a simulated gamepad, an AI soak and a bot that must clear every level. Run `cd tests && npm install && npx playwright install chromium && npm test`.
 - `tests/phone-delay.mjs`: pairs a phone page with a big-screen page on this computer, no internet needed, and times the drive stick from thumb to screen (`npm run phone`).
+- `tests/vibration.mjs`: two phones; only the shooter's phone kicks, once per real shot (`npm run vibration`).
 - `tests/offline-site.mjs`: the site and the one-file version with no internet. `tests/offline-phones.mjs path/to/program`: two phones on the downloadable program with no internet.
 - `selftest.html` on the live site opens the game and a phone controller side by side, pairs them through the real pairing servers and shows PASS or FAIL.
 
