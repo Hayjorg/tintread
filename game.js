@@ -580,8 +580,9 @@ function ai(tk, dt) {
   const goal = tk.aimA != null ? tk.aimA : tk.idleA + Math.sin(G.t * 0.7 + tk.x) * 0.5;
   tk.ta += clamp(angDiff(goal, tk.ta), -t.turret * dt, t.turret * dt);
   if (tk.cd <= 0 && tk.shellsOut < t.maxShells) {
-    if (tk.aimA != null && Math.abs(angDiff(tk.aimA, tk.ta)) < 0.06 && trace(tk, tk.ta, t.aimBounces) === 1) { fire(tk); tk.cd = t.cd * rnd(0.8, 1.3); }
-    else if (Math.random() < dt * t.blind && trace(tk, tk.ta, t.bounces) !== -1) { fire(tk); tk.cd = t.cd * rnd(1, 1.5); }
+    const ease = G.level < 3 ? 1.35 : 1;
+    if (tk.aimA != null && Math.abs(angDiff(tk.aimA, tk.ta)) < 0.06 && trace(tk, tk.ta, t.aimBounces) === 1) { fire(tk); tk.cd = t.cd * rnd(0.8, 1.3) * ease; }
+    else if (Math.random() < dt * t.blind / ease && trace(tk, tk.ta, t.bounces) !== -1) { fire(tk); tk.cd = t.cd * rnd(1, 1.5) * ease; }
   }
   if (t.speed <= 0) return;
   // dodge shells heading this way
@@ -1143,7 +1144,9 @@ function tvSend(obj) {
   for (const c of conns) { try { if (c.open) c.send(obj); } catch (e) {} }
 }
 async function initTV(code) {
-  roomCode = code || roomCode || makeCode();
+  const kept = store.get('tvcode', null);
+  roomCode = code || roomCode || (kept && Date.now() - kept.t < 6 * 3600e3 ? kept.code : '') || makeCode();
+  store.set('tvcode', { code: roomCode, t: Date.now() });
   $('pCode').textContent = roomCode;
   clearInterval(tvTimer);
   tvTimer = setInterval(() => tvSend({ k: 'tv', code: roomCode, s: slots.map(x => x.type === 'phone' && x.phone ? x.phone : ''), ph: G.phase }), 900);
@@ -1230,7 +1233,10 @@ function startRemoteUI(resume) {
 function markSlot() { for (const b of document.querySelectorAll('#rSlots button')) b.classList.toggle('on', +b.dataset.s === R.slot); document.documentElement.style.setProperty('--rc', PCOL[R.slot].body); }
 document.querySelectorAll('#rSlots button').forEach(b => b.addEventListener('click', () => { R.slot = +b.dataset.s; R.claimed = false; markSlot(); }));
 $('rBack').addEventListener('click', () => { document.body.classList.remove('remote'); $('remote').hidden = true; clearInterval(R.timer); });
-$('rGo').addEventListener('click', connectRemote);
+$('rGo').addEventListener('click', () => { keepAwake(); connectRemote(); });
+let wake = null;
+async function keepAwake() { try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && document.body.classList.contains('remote') && R.send) keepAwake(); });
 async function connectRemote() {
   if (INSIDE_CLAUDE) { $('rStat').textContent = 'Phone controllers work on the game site. Open hayjorg.github.io/tintread in Chrome on this phone and on the big screen.'; return; }
   const code = ($('rCode').value || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);

@@ -16,3 +16,10 @@ Play: https://hayjorg.github.io/tintread/
 - peerjs.min.js: PeerJS 1.5.4, MIT license. Phones pair through the free public PeerJS server.
 
 All art and sound are drawn and synthesized in code.
+
+## Testing
+- `tests/smoke.mjs`: checks every level's layout, the game rules (bounces, shell vs shell, mine blasts, co-op), a simulated gamepad, an AI soak and a bot that must clear all 12 levels. Run `cd tests && npm install && npx playwright install chromium && npm test`.
+- `selftest.html` on the live site opens the game and a phone controller side by side, pairs them through the real pairing servers and shows PASS or FAIL.
+
+## How phones pair
+Each phone and the big screen meet by a 4-letter code. Controls go over a direct link when the network allows it, and through free public relay servers otherwise (shiftr.io's public broker on the normal web port, with HiveMQ's public broker as a spare), so it works on home, guest and airport wifi as well as mobile data.
