@@ -1088,8 +1088,13 @@ async function getRoom() {
 
 /* A tiny MQTT-over-WebSocket client (publish and subscribe, QoS 0). Phones and the big screen
    meet on a free public broker, which works through any network, even when a direct link can't. */
-const BROKER = window.TT_BROKER || 'wss://broker.hivemq.com:8884/mqtt';
-function miniMqtt(url, onMsg, onState) {
+// Two free public brokers: one on the normal web port (works on most guest wifi), one as a spare.
+const BROKERS = window.TT_BROKERS || (window.TT_BROKER ? [{ url: window.TT_BROKER }] : [{ url: 'wss://public.cloud.shiftr.io', user: 'public', pass: 'public' }, { url: 'wss://broker.hivemq.com:8884/mqtt' }]);
+function relay(onMsg, onState) {
+  const cs = BROKERS.map(b => miniMqtt(b.url, onMsg, onState, b));
+  return { sub(t) { cs.forEach(c => c.sub(t)); }, pub(t, m) { cs.forEach(c => c.pub(t, m)); }, get up() { return cs.some(c => c.up); }, close() { cs.forEach(c => c.close()); } };
+}
+function miniMqtt(url, onMsg, onState, auth) {
   let ws = null, up = false, stop = false, backoff = 1000, ping = null;
   const subs = new Set(), enc = new TextEncoder(), dec = new TextDecoder();
   const vlen = n => { const o = []; do { let b = n % 128; n = Math.floor(n / 128); if (n > 0) b |= 128; o.push(b); } while (n > 0); return o; };
@@ -1111,7 +1116,8 @@ function miniMqtt(url, onMsg, onState) {
   function open() {
     try { ws = new WebSocket(url, 'mqtt'); } catch (e) { retry(); return; }
     ws.binaryType = 'arraybuffer';
-    ws.onopen = () => send(pkt(0x10, [...str('MQTT'), 4, 2, 0, 60, ...str('tt' + Math.random().toString(36).slice(2, 12))]));
+    const cid = str('tt' + Math.random().toString(36).slice(2, 12)), a = auth && auth.user;
+    ws.onopen = () => send(pkt(0x10, [...str('MQTT'), 4, a ? 0xC2 : 2, 0, 60, ...cid, ...(a ? [...str(auth.user), ...str(auth.pass || '')] : [])]));
     ws.onmessage = e => parse(new Uint8Array(e.data));
     ws.onclose = () => { up = false; clearInterval(ping); onState && onState(false); retry(); };
     ws.onerror = () => {};
@@ -1125,6 +1131,7 @@ function miniMqtt(url, onMsg, onState) {
     close() { stop = true; clearInterval(ping); try { send(new Uint8Array([0xE0, 0])); ws && ws.close(); } catch (e) {} }
   };
 }
+const PEER_OPTS = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] } };
 const topic = (code, k) => `tintread/v1/${code}/${k}`;
 
 // Ways to pair: the Claude page's live room, or (when hosted on its own site) a PeerJS link.
@@ -1146,13 +1153,13 @@ async function initTV(code) {
     catch (e) { sub = null; }
   }
   if (mq) mq.close();
-  mq = miniMqtt(BROKER, (t, m) => { if (t === topic(roomCode, 'pad')) { try { onPadMsg(JSON.parse(m)); } catch (e) {} } },
+  mq = relay((t, m) => { if (t === topic(roomCode, 'pad')) { try { onPadMsg(JSON.parse(m)); } catch (e) {} } },
     () => netState());
   mq.sub(topic(roomCode, 'pad'));
   netState();
   if (!window.Peer) return;
   try { if (peer) peer.destroy(); } catch (e) {}
-  peer = new window.Peer('tintread-tv-' + roomCode.toLowerCase(), window.TT_PEER_OPTS || {});
+  peer = new window.Peer('tintread-tv-' + roomCode.toLowerCase(), window.TT_PEER_OPTS || PEER_OPTS);
 
   peer.on('open', netState); peer.on('disconnected', netState);
   peer.on('connection', c => {
@@ -1245,11 +1252,11 @@ async function connectRemote() {
       R.send = o => R.sub.emit('pad', o);
     } else {
       if (R.mq) R.mq.close();
-      R.mq = miniMqtt(BROKER, (t, m) => { if (t === topic(code, 'tv')) { try { onTv(JSON.parse(m)); } catch (e) {} } });
+      R.mq = relay((t, m) => { if (t === topic(code, 'tv')) { try { onTv(JSON.parse(m)); } catch (e) {} } });
       R.mq.sub(topic(code, 'tv'));
       if (window.Peer) {
         try { if (R.peer) R.peer.destroy(); } catch (e) {}
-        R.peer = new window.Peer(window.TT_PEER_OPTS || {});
+        R.peer = new window.Peer(window.TT_PEER_OPTS || PEER_OPTS);
         const link = () => {
           if (!R.peer || R.peer.destroyed) return;
           R.conn = R.peer.connect('tintread-tv-' + code.toLowerCase(), { reliable: false, serialization: 'json' });
