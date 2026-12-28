@@ -14,6 +14,7 @@ await ctx.addInitScript(() => {
 const p = await ctx.newPage(); const errs = [], R = {};
 p.on('pageerror', e => errs.push(e.message));
 await p.goto(page); await p.waitForTimeout(400);
+await p.evaluate(() => __tt.setTheme('classic')); // the food theme is the default
 R.levels = await p.evaluate(() => {
   const { LEVELS, bfs } = __tt, out = [];
   LEVELS.forEach((L, i) => {
@@ -21,12 +22,12 @@ R.levels = await p.evaluate(() => {
     if (L.map.length !== 16) bad.push('rows ' + L.map.length);
     L.map.forEach((r, j) => { if (r.length !== 22) bad.push(`row ${j} len ${r.length}`); });
     const all = L.map.join(''); if (!all.includes('P')) bad.push('no P'); if (!all.includes('Q')) bad.push('no Q');
-    if (!/[a-hkmt]/.test(all)) bad.push('no enemy');
+    if (!/[a-hkmtu]/.test(all)) bad.push('no enemy');
     // shell reachability (crates count as passable since mines clear them)
     const g = L.map.map(r => r.split('')); let sr, sc; g.forEach((r, y) => r.forEach((ch, x) => { if (ch === 'P') { sr = y; sc = x; } }));
     const seen = new Set([sr * 22 + sc]), q = [[sc, sr]];
     while (q.length) { const [x, y] = q.shift(); for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx > 21 || ny > 15) continue; if ('#=VJ'.includes(g[ny][nx])) continue; const k = ny * 22 + nx; if (!seen.has(k)) { seen.add(k); q.push([nx, ny]); } } }
-    g.forEach((r, y) => r.forEach((ch, x) => { if (/[a-hkmt]/.test(ch) && !seen.has(y * 22 + x)) bad.push(`enemy ${ch} at ${x},${y} unreachable`); }));
+    g.forEach((r, y) => r.forEach((ch, x) => { if (/[a-hkmtu]/.test(ch) && !seen.has(y * 22 + x)) bad.push(`enemy ${ch} at ${x},${y} unreachable`); }));
     out.push(bad.length ? `L${i + 1}: ${bad.join('; ')}` : `L${i + 1} ok`);
   });
   return out;
@@ -85,16 +86,18 @@ R.rules = await p.evaluate(() => {
   P = start('Penguin parade'); out.wavesCounted = T.enemiesLeft() === 8; G.tanks.filter(t => t.side === 1)[0].alive = false; run(0.1); out.waveMarked = G.coming.length === 2; run(2.2); out.waveArrives = G.tanks.filter(t => t.side === 1 && t.alive).length === 3;
   // themes: classic keeps crates and 30 levels, kitchen turns crates into cake and adds six levels
   T.loadLevel(1); out.classicCrates = G.grid.flat().includes(2) && !G.grid.flat().includes(5) && T.levelCount() === 30 && G.peels.length === 0;
-  T.setTheme('kitchen'); T.loadLevel(1); out.kitchenCake = !G.grid.flat().includes(2) && G.grid.flat().includes(5) && T.levelCount() === 36 && G.peels.length === 2;
+  T.setTheme('kitchen'); T.loadLevel(1); out.kitchenCake = !G.grid.flat().includes(2) && G.grid.flat().includes(5) && T.levelCount() === 60 && G.peels.length === 2;
   // kitchen: cake, jelly, frosting, peels, hobs, toaster, chef
   const foe = () => { const t = G.tanks.find(k => k.side); return t; }, shell = (x, y, vx, vy, b) => { const s = { x, y, vx, vy, b, owner: P, age: 1, trail: [] }; G.shells.push(s); P.shellsOut++; return s; };
-  P = start('Snack time'); calm(); P.x = P.y = 60; shell(380, 300, 300, 0, 1); run(0.2); out.cakeEatsShell = G.shells.length === 0 && G.grid[7][10] === 5; shell(380, 300, 300, 0, 1); run(0.2); out.cakeGoneAfterTwo = G.grid[7][10] === 0; T.explode(440, 420, 72, P); out.mineClearsCake = G.grid[10][10] === 0;
+  P = start('Cake walk'); calm(); P.x = P.y = 60; shell(380, 300, 300, 0, 1); run(0.2); out.cakeEatsShell = G.shells.length === 0 && G.grid[7][10] === 5; shell(380, 300, 300, 0, 1); run(0.2); out.cakeGoneAfterTwo = G.grid[7][10] === 0; T.explode(440, 420, 72, P); out.mineClearsCake = G.grid[10][10] === 0;
   P = start('Jelly mould'); calm(); P.x = 60; P.y = 620; const js = shell(200, 100, 0, -300, 0); run(0.15); out.jellyBouncesFree = js.vy > 0 && G.shells.includes(js) && js.b === 0;
-  const drift = (x, y) => { P = start('Breakfast rush'); calm(); P.x = x; P.y = y; P.a = 0; T.keys.add('KeyD'); run(0.5); T.keys.clear(); return P.x - x; }; const dry = drift(60, 60), wet = drift(9 * 40 + 20, 4 * 40 + 20); out.frostingSlows = wet > 5 && wet < dry * 0.6;
-  P = start('Breakfast rush'); calm(); P.x = 100; P.y = 220; P.a = 0; T.keys.add('KeyD'); run(0.5); T.keys.clear(); out.peelSlips = P.slip > 0 && G.peels.length === 2; const px = P.x; run(0.4); out.peelSkids = P.x - px > 25;
+  const drift = (x, y) => { P = start('Dinner rush'); calm(); P.x = x; P.y = y; P.a = 0; T.keys.add('KeyD'); run(0.5); T.keys.clear(); return P.x - x; }; const dry = drift(60, 60), wet = drift(9 * 40 + 20, 4 * 40 + 20); out.frostingSlows = wet > 5 && wet < dry * 0.6;
+  P = start('Dinner rush'); calm(); P.x = 100; P.y = 220; P.a = 0; T.keys.add('KeyD'); run(0.5); T.keys.clear(); out.peelSlips = P.slip > 0 && G.peels.length === 2; const px = P.x; run(0.4); out.peelSkids = P.x - px > 25;
   P = start('Hot hobs'); calm(); const hb = G.hobs.find(h => !h.late); P.x = hb.x; P.y = hb.y; run(3); out.hobSafeWhenOff = P.alive; run(1.2); out.hobWarns = P.alive && hb.st === 1; run(1); out.hobBurns = !P.alive;
-  P = start('Breakfast rush'); calm(); const TO = G.tanks.find(t => t.kind === 'toaster'); TO.x = 400; TO.y = 620; TO.ta = 0; TO.cd = 0; T.fire(TO); run(0.3); out.toastPair = G.shells.length === 2;
+  P = start('Dinner rush'); calm(); const TO = G.tanks.find(t => t.kind === 'toaster'); TO.x = 400; TO.y = 620; TO.ta = 0; TO.cd = 0; T.fire(TO); run(0.3); out.toastPair = G.shells.length === 2;
   P = start('The Head Chef'); calm(); const CH = G.tanks.find(t => t.kind === 'chef'); out.chefHp = CH.hp === 7; CH.x = 500; CH.y = 620; CH.ta = 0; CH.cd = 0; T.fire(CH); run(0.3); out.chefTriple = G.shells.length === 3; const hc = G.hobs[0]; CH.x = hc.x; CH.y = hc.y; P.x = 60; P.y = 60; run(6.5); out.hobHurtsChefOnce = CH.alive && CH.hp === 6;
+  P = start('The Sugar Baron'); calm(); const SB = G.tanks.find(t => t.kind === 'baron'); out.baronHp = SB.hp === 9; SB.x = 440; SB.y = 60; SB.ta = Math.PI / 2; SB.cd = 0; T.fire(SB); run(0.2); out.baronFive = G.shells.length === 5;
+  out.mealNames = [0, 14, 15, 29, 30, 44, 45, 59].map(i => T.worldOf(i).name[0] + T.worldOf(i).name[1]).join() === 'Br,Br,Lu,Lu,Di,Di,De,De';
   T.setTheme('classic');
   // a slow screen (20 frames a second) covers the same ground as a fast one
   const drive = fps => { P = start('Warm-up'); calm(); P.x = 100; P.y = 60; P.a = 0; T.keys.add('KeyD'); for (let i = 0; i < fps * 2; i++) T.advance(1 / fps); T.keys.clear(); return P.x; };
@@ -104,7 +107,7 @@ R.rules = await p.evaluate(() => {
 R.soak = await p.evaluate(() => {
   const T = __tt, G = T.G, res = [];
   T.slots[0].type = 'mouse'; T.slots[1].type = 'keys'; T.G.phase = 'play';
-  for (const [theme, i] of [...Array(30).keys()].map(i => ['classic', i]).concat([...Array(36).keys()].map(i => ['kitchen', i]))) {
+  for (const [theme, i] of [...Array(30).keys()].map(i => ['classic', i]).concat([...Array(60).keys()].map(i => ['kitchen', i]))) {
     G.theme = theme; T.loadLevel(i); G.phase = 'play'; G.paused = false; let shots = 0, enemyShots = 0, deaths = 0, t0 = performance.now();
     const origFire = T.fire;
     for (let f = 0; f < 60 * 25; f++) {
@@ -154,7 +157,7 @@ const playAll = list => {
   }
   return out;
 };
-const jobs = [...Array(30).keys()].map(i => ['classic', i]).concat([...Array(36).keys()].map(i => ['kitchen', i])), N = 4;
+const jobs = [...Array(30).keys()].map(i => ['classic', i]).concat([...Array(60).keys()].map(i => ['kitchen', i])), N = 4;
 const res = (await Promise.all([...Array(N).keys()].map(async n => {
   const b2 = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {}), q = await b2.newPage();
   q.on('pageerror', e => errs.push(e.message)); await q.goto(page); await q.waitForTimeout(400);

@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 // GitHub Pages lets browsers keep this page for up to 10 minutes. If a newer build is out, load it now.
-window.TT_BUILD = '1798499782';
+window.TT_BUILD = '1798501124';
 (function () { if (window.TT_LOCAL || !/^https:/.test(location.protocol)) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => {
     if (!v || !v.v || v.v === window.TT_BUILD) return;
@@ -15,7 +15,7 @@ window.TT_BUILD = '1798499782';
   }).catch(() => {}); })();
 </script>
 <title>Tin Tread</title>
-<meta name="claude:search" content="Tin Tread is an original top-down tin-toy tank game for one or two players on one screen. Players point to aim the turret, click or tap to fire shells that bounce off brick walls, drive with keys, a stick or a phone, and drop mines to blast crates and enemy tanks across thirty arenas in five worlds, with ice, conveyor belts, timed doors and lights-out levels, plus a kitchen theme where the tanks are burgers. A couch co-op arena shooter in the style of classic toy tank games, with phone pointer controllers, gamepad support and synth sound.">
+<meta name="claude:search" content="Tin Tread is an original top-down tin-toy tank game for one or two players on one screen. Players point to aim the turret, click or tap to fire shells that bounce off brick walls, drive with keys, a stick or a phone, and drop mines to blast crates and enemy tanks across sixty food levels from breakfast to dessert, where the tanks are burgers and the shells are sauce, plus a classic toy look with thirty levels. A couch co-op arena shooter in the style of classic toy tank games, with phone pointer controllers, gamepad support and synth sound.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -66,8 +66,9 @@ claude-header{display:flex;align-items:center;gap:6px;width:100%}
 .lv button{display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:10px;border:2px solid transparent;background:#271b12;cursor:pointer;font-size:13px;line-height:1.2;text-align:left}
 .lv button:hover:enabled,.lv button:focus-visible{border-color:var(--sand);outline:0}.lv button.on{border-color:var(--brick)}
 .lv button:disabled{opacity:.45;cursor:default}.lv canvas{width:100%;height:auto;max-height:clamp(40px,6.3vh,84px);object-fit:contain;border-radius:6px;display:block}
+.lv.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.lv.five canvas{max-height:clamp(56px,12vh,130px)}.meals{margin:10px 0 12px}.meals small{opacity:.75;font-weight:500}
 .lv span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
-@media(max-width:760px){#worlds section{grid-template-columns:1fr;gap:6px}.lv{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.lv.five{grid-template-columns:repeat(3,minmax(0,1fr))}#worlds section{grid-template-columns:1fr;gap:6px}.lv{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ov{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(20,13,8,.55);overflow:auto}
 .ov[hidden],[hidden]{display:none!important}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(760px,100%);box-shadow:0 20px 60px rgba(0,0,0,.45)}
@@ -178,9 +179,9 @@ body.remote #top,body.remote #stage{display:none}
   <section class="ov" id="menu">
     <div class="card">
       <h1>Tin Tread</h1>
-      <p class="lede">Wind-up tin tanks, brick walls and bouncing shells. Play solo or team up on one big screen: point to aim, press to fire, drive with a stick, and drop mines to clear the way.</p>
+      <p class="lede">Burger tanks, waffle walls and flying ketchup. Fight from breakfast to dessert, solo or as a team on one big screen: point to aim, press to fire, drive with a stick, and drop donut mines to clear the way.</p>
       <div class="slots" id="slots"></div>
-      <div class="row"><b id="themeL">Theme</b><div class="seg" id="theme" role="group" aria-labelledby="themeL" style="--pc:var(--sand)"><button data-t="classic">Classic toys</button><button data-t="kitchen">Kitchen</button></div></div>
+      <div class="row"><b id="themeL">Theme</b><div class="seg" id="theme" role="group" aria-labelledby="themeL" style="--pc:var(--sand)"><button data-t="kitchen">Food</button><button data-t="classic">Classic toys</button></div></div>
       <div class="row">
         <button class="btn go" id="bStart">Start</button>
         <button class="btn" id="bLevels">Choose level</button>
@@ -191,7 +192,7 @@ body.remote #top,body.remote #stage{display:none}
       <div class="row"><button class="btn" id="bBeRemote">Use this phone as a controller</button><button class="btn" id="bOffline" hidden>Play offline</button></div>
       <details>
         <summary>How to play and who you are up against</summary>
-        <p>Clear every enemy tank to finish a level. Each player can have 5 shells in the air and 2 mines down. Shells bounce once, cancel each other out, and set off mines. Mines go off after 10 seconds or when an enemy drives over one, and they blow up crates and cake. You share 4 lives and get a bonus life every 4 levels. If one of you is knocked out, the other can still finish the level.</p>
+        <p>Clear every enemy tank to finish a level. Each player can have 5 shells in the air and 2 mines down. Shells bounce once, cancel each other out, and set off mines. Mines go off after 10 seconds or when an enemy drives over one, and they blow up crates and food walls. You share 4 lives and get a bonus life every 4 levels. If one of you is knocked out, the other can still finish the level.</p>
         <ul class="foes">
           <li><span class="sw" style="background:#8b8a3c"></span><b>Pillbox</b>: stays put, slow aim</li>
           <li><span class="sw" style="background:#5a7da3"></span><b>Prowler</b>: roams and shoots</li>
@@ -202,6 +203,9 @@ body.remote #top,body.remote #stage{display:none}
           <li><span class="sw" style="background:#7b4b2e"></span><b>Lobber</b>: throws over walls, leave the red circle</li>
           <li><span class="sw" style="background:#6b7f86"></span><b>Bulwark</b>: armor in front, hit its side or back</li>
           <li><span class="sw" style="background:#3f4757"></span><b>Overseer</b>: boss, takes many hits</li>
+          <li><span class="sw" style="background:#c3cdd3"></span><b>Toaster</b>: fires two slices side by side</li>
+          <li><span class="sw" style="background:#f7f3ea"></span><b>Head Chef</b>: dinner boss, throws pies over walls</li>
+          <li><span class="sw" style="background:#f79ac0"></span><b>Sugar Baron</b>: dessert boss, five shots at once</li>
         </ul>
         <p>Keys: WASD or arrows drive, Space, Shift or E drops a mine, P pauses, M mutes sound, N turns music on or off, F shows the frame rate. Gamepad: left stick drives, right stick moves the crosshair, RT or A fires, LT or B drops a mine, Start pauses.</p>
       </details>
@@ -222,7 +226,7 @@ body.remote #top,body.remote #stage{display:none}
 
   <section class="ov" id="levels" hidden>
     <div class="card big"><div class="row" style="margin:0;justify-content:space-between"><h2 style="margin:0">Choose a level</h2><button class="btn" id="bLevelsClose">Back</button></div>
-      <p class="note" style="margin:4px 0 0">Finish a level to open the next one. The first level of each world is always open.</p>
+      <p id="lvNote" class="note" style="margin:4px 0 0">Finish a level to open the next one. The first level of each world is always open.</p>
       <div id="worlds"></div>
     </div>
   </section>
@@ -299,6 +303,6 @@ body.remote #top,body.remote #stage{display:none}
 </section>
 <script src="qrcode.js"></script>
 <script src="peerjs.min.js"></script>
-<script src="game.js?v=1798499782"></script>
+<script src="game.js?v=1798501124"></script>
 </body>
 </html>

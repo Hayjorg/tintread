@@ -18,9 +18,9 @@ const store = {
 const now = () => performance.now();
 
 /* ---------- Levels: 22x16 ----------
-   # wall, x crate, o pit, P/Q players, a-h, k, m and t enemies (see LETTER), i ice, < > ^ v conveyor belts,
+   # wall, x crate, o pit, P/Q players, a-h, k, m, t and u enemies (see LETTER), i ice, < > ^ v conveyor belts,
    | door that starts open, : door that starts closed, S spot where reinforcements arrive.
-   Kitchen theme: crates turn into cake and ice into butter in every level. Its own levels also use: = waffle wall, K cake (shells eat it), J jelly (free bounce), ~ frosting (slow), N banana peel (slip), V veggies (wall), H and Y hobs that take turns lighting
+   Food theme: crates turn into something shells can eat and ice into butter, lemonade and so on. Its own levels also use: = waffle wall, K cake (shells eat it), J jelly (free bounce), ~ frosting (slow), N banana peel (slip), V veggies (wall), H and Y hobs that take turns lighting
    (each hob is a 2x2 square of the same letter).
    Optional: tip (shown in the intro), dark (lights out), hp (boss hits),
    waves (reinforcements: sent when `at` or fewer enemies are left, or when the boss is down to `hp` hits). */
@@ -542,42 +542,42 @@ const LEVELS = [
 '.S..................S.',
 '......................'] },
 
- /* Extra world, only in the Kitchen theme */
- { name: 'Snack time', tip: 'New: cake. Shells eat through it in two bites', map: [
+ /* Dinner (31 to 45) and dessert (46 to 60), only in the Kitchen theme */
+ { name: 'Table for two', tip: 'Dinner is served', map: [
 '......................',
 '......................',
-'....##....KK....##....',
-'....#.....KK.....#....',
-'..........KK..........',
-'..........KK......b...',
-'......VV..KK..VV......',
-'.P........KK..........',
-'.Q........KK.....a....',
-'......VV..KK..VV......',
-'..........KK......b...',
-'..........KK..........',
-'....#.....KK.....#....',
-'....##....KK....##....',
+'....##..........##....',
+'....#....xxxx....#....',
+'.................b....',
+'......V........V......',
+'.........x..x.........',
+'.P.................a..',
+'.Q....................',
+'.........x..x.........',
+'......V........V......',
+'.................b....',
+'....#....xxxx....#....',
+'....##..........##....',
 '......................',
 '......................'] },
- { name: 'Jelly mould', tip: 'New: jelly. Shells bounce off it for free', map: [
+ { name: 'Sushi train', map: [
 '......................',
-'....JJJJ......JJJJ....',
-'......................',
-'..................b...',
-'...JJ....####....JJ...',
-'...J.....#..#.....J...',
-'..............c.......',
-'.P......J.VV.J........',
-'.Q......J.VV.J.....a..',
-'..............c.......',
-'...J.....#..#.....J...',
-'...JJ....####....JJ...',
-'..................b...',
-'......................',
-'....JJJJ......JJJJ....',
+'..>>>>>>>>>>>>>>>>>v..',
+'..^................v..',
+'..^...##......##...v..',
+'..^...#........#...vb.',
+'..^................v..',
+'..^......x..x......v..',
+'.P^.........c......v..',
+'.Q^..............d.v..',
+'..^......x..x......v..',
+'..^................v..',
+'..^...#........#...vb.',
+'..^...##......##...v..',
+'..^................v..',
+'..^<<<<<<<<<<<<<<<<<..',
 '......................'] },
- { name: 'Breakfast rush', tip: 'New: sticky frosting, slippery peels and Toasters', map: [
+ { name: 'Dinner rush', tip: 'New: sticky gravy, slippery peels and Toasters', map: [
 '......................',
 '......................',
 '....===...~~...===....',
@@ -611,6 +611,125 @@ const LEVELS = [
 '...##...YY..HH...##...',
 '......................',
 '......................'] },
+ { name: 'Gravy boat', map: [
+'.........~~~..........',
+'...##....~~~....##..g.',
+'...#.....~~~~....#....',
+'.........~~~~.....b...',
+'....x....x~~~x....x...',
+'....x....~~~~.....x...',
+'..........~~~~........',
+'.P....V...~~~~...V.e..',
+'.Q....V...~~~~...Vt...',
+'..........~~~~........',
+'....x....~~~~.....x...',
+'....x....x~~~x....x...',
+'.........~~~~.....b...',
+'...#.....~~~~....#....',
+'...##....~~~....##....',
+'.........~~~..........'] },
+ { name: 'Corn maze', tip: 'Watch the corners', map: [
+'......................',
+'.####.####..####.####.',
+'.#.......#..#.......#.',
+'.#.###.#.#..#.#.###.#.',
+'...#...#......#...#.b.',
+'.#.#.x.###..###.x.#.#.',
+'.#.#..............#.#.',
+'P......#.#..#.#...c...',
+'Q......#.#..#e#.......',
+'.#.#..............#.#.',
+'.#.#.x.###..###.x.#.#.',
+'...#...#......#...#.b.',
+'.#.###.#.#..#.#.###.#.',
+'.#.......#..#.......#.',
+'.####.####..####.####.',
+'......................'] },
+ { name: 'Candlelight', dark: true, map: [
+'......................',
+'......................',
+'...##...x....x...##...',
+'...#....x....x....#...',
+'..................b...',
+'......##......##......',
+'......#........#c.....',
+'.P.......oooo.........',
+'.Q.......oooo.........',
+'......#........#...d..',
+'......##......##......',
+'..................b...',
+'...#....x....x....#...',
+'...##...x....x...##...',
+'......................',
+'......................'] },
+ { name: 'Oil spill', tip: 'Olive oil: tanks keep sliding', map: [
+'......................',
+'.....iiiiiiiiiiii.....',
+'..N..iiiiiiiiiiii.c...',
+'.....ii##iiii##ii.....',
+'.....iiiiiiiiiiii.dx..',
+'.....iiiixxxxiiii..x..',
+'..V..iiiiiiiiiiii.....',
+'.P...iiiiiiiiiiii.b...',
+'.Q...iiiiiiiiiiii.b...',
+'..V..iiiiiiiiiiii.....',
+'.....iiiixxxxiiii..x..',
+'.....iiiiiiiiiiii.dx..',
+'.....ii##iiii##ii.....',
+'..N..iiiiiiiiiiii.....',
+'.....iiiiiiiiiiii.....',
+'......................'] },
+ { name: 'Double boil', tip: 'The hobs take turns', map: [
+'......................',
+'....##..........##....',
+'....#..HH..YY....#....',
+'.......HH..YY.........',
+'..x...............b.x.',
+'..x..YY......HH.....x.',
+'.....YY..VV..HH.......',
+'.P.......VV........f..',
+'.Q.........VV.........',
+'.......HH..VV..YY.t...',
+'.x.....HH......YY..x..',
+'.x................bx..',
+'.........YY..HH.......',
+'....#....YY..HH..#....',
+'....##..........##....',
+'......................'] },
+ { name: 'Kitchen doors', map: [
+'.......#......#.......',
+'.......#......#.......',
+'.......|......:...b...',
+'.......|..c...:.......',
+'.......#......#.......',
+'.###:::#......####||..',
+'.......#..xx..#.......',
+'.P.....#..xx..#.......',
+'.Q.....#..xx..#..h....',
+'.......#..xx..#.......',
+'..||####......#:::###.',
+'.......#......#.......',
+'.......:...e..|...b...',
+'.......:......|.......',
+'.......#......#.......',
+'.......#......#.......'] },
+ { name: 'Carving board', tip: 'Bulwarks block shells in front', map: [
+'......................',
+'..x................xg.',
+'..x..###......###..x..',
+'.....#....VV....#.....',
+'.........VVVV.........',
+'.................h....',
+'....x..##....##..x....',
+'.P..x..#......#..x.f..',
+'.Q..x..#......#..x....',
+'....x..##....##..x....',
+'.................h....',
+'.........VVVV.........',
+'.....#....VV....#.....',
+'..x..###......###..x..',
+'..x................xg.',
+'......................'] },
  { name: 'Food fight', tip: 'Everyone is hungry: three waves are coming', waves: [{ at: 2, k: 'bbt' }, { at: 1, k: 'dc' }, { at: 1, k: 'the' }], map: [
 'S....................S',
 '....g............g....',
@@ -628,6 +747,40 @@ const LEVELS = [
 '..KKKK....JJ....KKKK..',
 '...b..............b...',
 'S....................S'] },
+ { name: 'Takeaway', map: [
+'......................',
+'.g..x......x......g...',
+'.####......####..###..',
+'......................',
+'>>>>>>>>>>>>>>>>>>>>>>',
+'.................b....',
+'...VV....xx....VV.....',
+'.P.................d..',
+'.Q...............t....',
+'.....VV....xx....VV...',
+'..................b...',
+'<<<<<<<<<<<<<<<<<<<<<<',
+'......................',
+'..###..####......####.',
+'...g......x......x..g.',
+'......................'] },
+ { name: 'Night kitchen', tip: 'The hobs light the way', dark: true, map: [
+'......................',
+'....===........===....',
+'....=............=b...',
+'.......HH....YY.......',
+'.......HH....YY.......',
+'..V...............eV..',
+'.....x....##....x.....',
+'.P...x....##....xc....',
+'.Q...x....##....x..f..',
+'.....x....##....x.....',
+'..V................V..',
+'.......HH....YY.......',
+'.......HH....YY.......',
+'....=............=b...',
+'....===........===....',
+'......................'] },
  { name: 'The Head Chef', tip: 'Boss: 7 hits. A lit hob burns the Chef too', hp: 7, waves: [{ hp: 5, k: 'bb' }, { hp: 3, k: 'td' }], map: [
 '......................',
 '.S..................S.',
@@ -644,6 +797,261 @@ const LEVELS = [
 '....=............=....',
 '....==..JJ..JJ..==....',
 '.S.........N........S.',
+'......................'] },
+ { name: 'Cake walk', tip: 'Dessert! Shells eat through cake in two bites', map: [
+'......................',
+'......................',
+'....##....KK....##....',
+'....#.....KK.....#....',
+'..........KK..........',
+'..........KK......b...',
+'......VV..KK..VV......',
+'.P........KK..........',
+'.Q........KK.....a....',
+'......VV..KK..VV......',
+'..........KK......b...',
+'..........KK..........',
+'....#.....KK.....#....',
+'....##....KK....##....',
+'......................',
+'......................'] },
+ { name: 'Jelly mould', tip: 'New: jelly. Shells bounce off it for free', map: [
+'......................',
+'....JJJJ......JJJJ....',
+'......................',
+'..................b...',
+'...JJ....####....JJ...',
+'...J.....#..#.....J...',
+'..............c.......',
+'.P......J.VV.J........',
+'.Q......J.VV.J.....a..',
+'..............c.......',
+'...J.....#..#.....J...',
+'...JJ....####....JJ...',
+'..................b...',
+'......................',
+'....JJJJ......JJJJ....',
+'......................'] },
+ { name: 'Sticky fingers', tip: 'Frosting everywhere. It slows tanks down', map: [
+'......................',
+'...~~~~........~~~~...',
+'...~##~........~##~...',
+'...~#~~..KKKK..~~#~...',
+'...~~~..........~b~...',
+'......~~~....~~~......',
+'..J..~~~~~..~~~~~..Jt.',
+'.PJ..~~~KK..KK~~~.cJ..',
+'.QJ..~~~KK..KK~~~..J..',
+'..J..~~~~~..~~~~~..Jt.',
+'......~~~....~~~......',
+'...~~~..........~b~...',
+'...~#~~..KKKK..~~#~...',
+'...~##~........~##~...',
+'...~~~~........~~~~...',
+'......................'] },
+ { name: 'Cookie jar', map: [
+'......................',
+'.......########.......',
+'......##......##......',
+'......#.g......#..b...',
+'..N...#..KKKK..#......',
+'......#..K..K..#...x..',
+'......KK......KK...x..',
+'.P....KK..c...KK......',
+'.Q....KK...c..KK......',
+'......KK......KK...x..',
+'......#..K..K..#...x..',
+'..N...#..KKKK..#......',
+'......#......g.#..b...',
+'......##......##......',
+'.......########.......',
+'......................'] },
+ { name: 'Sundae slide', tip: 'Melted ice cream: hold on', map: [
+'......................',
+'..iiiiiiiiiiiiiiiiii..',
+'..iiiiiiiiiiiiiiiiii..',
+'..ii##iiiiiiiiii##di..',
+'..ii#iiiiJJJJiiii#ii..',
+'..iiiiiiiJJJJiiiiiii..',
+'......................',
+'.P....KK......KK.b.e..',
+'.Q....KK......KK.b....',
+'......................',
+'..iiiiiiiJJJJiiiiiii..',
+'..ii#iiiiJJJJiiii#ii..',
+'..ii##iiiiiiiiii##di..',
+'..iiiiiiiiiiiiiiiiii..',
+'..iiiiiiiiiiiiiiiiii..',
+'......................'] },
+ { name: 'Donut drive', tip: 'Three Sappers. Shoot the donuts', map: [
+'......................',
+'...KK......KK....##...',
+'...K........K.....#...',
+'.........#....c.......',
+'......J..#....J...e...',
+'......J.......J.......',
+'...............N......',
+'.P........VV....e.....',
+'.Q........VV.......b..',
+'......N...............',
+'.......J.......J......',
+'.......J....#..J..e...',
+'............#.........',
+'...#.....K........K...',
+'...##....KK......KK...',
+'......................'] },
+ { name: 'Bouncy castle', tip: 'Everything bounces', map: [
+'......................',
+'..JJJ..JJJ..JJJ..JJJ..',
+'..J......J..J......J..',
+'..J.......JJ.......J..',
+'......J........J..c...',
+'......J.....d..J......',
+'...JJ....J..J....JJ...',
+'.P.......J..J....c....',
+'.Q.......J..J.....b...',
+'...JJ....J..J....JJ...',
+'......J........J......',
+'......J........J..c...',
+'..J.......JJ.......J..',
+'..J......J..J......J..',
+'..JJJ..JJJ..JJJ..JJJ..',
+'......................'] },
+ { name: 'Sprinkle storm', tip: 'Three waves are coming', waves: [{ at: 1, k: 'bbe' }, { at: 1, k: 'dtd' }, { at: 1, k: 'hcf' }], map: [
+'......................',
+'.S..................S.',
+'....KK..#....#..KK....',
+'....K...#....#...K....',
+'......................',
+'..N...J........J.b.N..',
+'.......KK....KK.......',
+'.P................t...',
+'.Q....................',
+'.......KK....KK.......',
+'..N...J........J.b.N..',
+'......................',
+'....K...#....#...K....',
+'....KK..#....#..KK....',
+'.S..................S.',
+'......................'] },
+ { name: 'Wafer walls', map: [
+'....=.......=.........',
+'....=.......=....==.g.',
+'....=...=...=....=....',
+'........=.....b.......',
+'....K...=...K.........',
+'....K...=...K....J....',
+'....=...K...=....J....',
+'.P..=...K...=......f..',
+'.Q..=...K...=..h......',
+'....=...K...=....J....',
+'....K...=...K....J....',
+'....K...=...K.........',
+'........=.....b.......',
+'....=...=...=....=....',
+'....=.......=....==...',
+'....=.......=.........'] },
+ { name: 'Midnight feast', dark: true, map: [
+'......................',
+'..KKKK..==..==..KKKK..',
+'..K................K..',
+'......J........J..b...',
+'......J..KKKK..J......',
+'...................f..',
+'...~~~..V....V..~~~...',
+'.P.~~~..V....V..~e~...',
+'.Q.~~~..V....V..~~~...',
+'...~~~..V....V..~~~...',
+'..................c...',
+'......J..KKKK..J......',
+'......J........J..b...',
+'..K................K..',
+'..KKKK..==..==..KKKK..',
+'......................'] },
+ { name: 'Banana split', tip: 'Mind the peels', map: [
+'......................',
+'...N.....KKK.....N....',
+'.........KKK......b...',
+'....==...iii...==.....',
+'.........iii......c...',
+'..N......iii.....N....',
+'......V..KKK..V.......',
+'.P....V..KKK..V...d...',
+'.Q....V..KKK..V....t..',
+'......V..KKK..V.......',
+'..N......iii.....N....',
+'.........iii..........',
+'....==...iii...==.....',
+'.........KKK......b...',
+'...N.....KKK.....N....',
+'......................'] },
+ { name: 'Sugar rush', tip: 'Fast shells and fast tanks', map: [
+'......................',
+'......................',
+'...##..J......J..##...',
+'...#...J......J...#d..',
+'.........KKKK.........',
+'.....K..........Kf....',
+'.....K..oo..oo..K.....',
+'.P.................d..',
+'.Q....................',
+'.....K..oo..oo..K.....',
+'.....K..........Kf....',
+'.........KKKK.........',
+'...#...J......J...#d..',
+'...##..J......J..##...',
+'......................',
+'......................'] },
+ { name: 'Baked Alaska', tip: 'Slippery next to hot hobs', map: [
+'......................',
+'..iiiiiiiiiiiiiiiiii..',
+'..iiHHiiiiiiiiiiYYii..',
+'..iiHHii##ii##iiYYii..',
+'..iiiiii#iiii#iiiiii..',
+'..iiiiiiiiiiiiiiiibi..',
+'.....V...YYHH...V..t..',
+'.P.......YYHH.....f...',
+'.Q.......YYHH...c.....',
+'.....V...YYHH...V.....',
+'..iiiiiiiiiiiiiiiibi..',
+'..iiiiii#iiii#iiiiii..',
+'..iiHHii##ii##iiYYii..',
+'..iiHHiiiiiiiiiiYYii..',
+'..iiiiiiiiiiiiiiiiii..',
+'......................'] },
+ { name: 'Last crumbs', tip: 'Hold the cake: four waves are coming', waves: [{ at: 1, k: 'bbe' }, { at: 1, k: 'tdd' }, { at: 1, k: 'hcf' }, { at: 1, k: 'fdt' }], map: [
+'......................',
+'.S........JJ........S.',
+'...##.t..........##b..',
+'...#..............#...',
+'.......KKKKKKKK.......',
+'.......K......K.......',
+'..o................o..',
+'.......K..P...K.......',
+'.......K...Q..K.......',
+'..o................o..',
+'.......K......K.......',
+'.......KKKKKKKK.......',
+'...#..............#...',
+'...##............##b..',
+'.S........JJ........S.',
+'......................'] },
+ { name: 'The Sugar Baron', tip: 'Final boss: 9 hits, sprinkles and donuts', hp: 9, waves: [{ hp: 7, k: 'bb' }, { hp: 5, k: 'tt' }, { hp: 2, k: 'df' }], map: [
+'......................',
+'.S..................S.',
+'...##..JJ....JJ..##...',
+'...#..............#...',
+'......................',
+'......KK..HY..KK......',
+'..N...K...HY...K...N..',
+'.P................u...',
+'.Q....................',
+'..N...K...HY...K...N..',
+'......KK..HY..KK......',
+'......................',
+'...#..............#...',
+'...##..JJ....JJ..##...',
+'.S..................S.',
 '......................'] }
 ];
 // Worlds: six levels each, with their own look and key for the music.
@@ -659,19 +1067,36 @@ const WORLDS = [
   { name: 'Lights out', key: -4, bg: '#0c0a14', rim: ['#2c2440', '#43375f'], floor: ['#b9a7c9', '#b09dc1'], speck: ['rgba(70,45,100,.14)', 'rgba(255,240,255,.2)'], mark: '75,55,95', shadow: 'rgba(35,20,55,.32)',
     wall: 'brick', w: ['#7a5a9e', '#47315f', '#634784', 'rgba(255,230,255,.18)'], pit: ['#8d7aa0', '#2f2340', '#0f0a16'] }
 ];
-// The Kitchen theme: the same worlds made of food, plus its own six levels at the end.
-const CHOC = ['#74452a', '#45240f', '#5a3319', 'rgba(255,225,195,.22)'], SINK = ['#c3ccd0', '#6b777d', '#22292d'];
-const KITCHEN = [
-  { name: 'Kitchen floor', key: 0, bg: '#1d1512', rim: ['#6e4526', '#a9713f'], floor: ['#f4eedd', '#cfe2d6'], speck: ['rgba(120,100,70,.10)', 'rgba(255,255,255,.5)'], mark: '105,95,75', shadow: 'rgba(70,50,35,.26)', wall: 'choc', w: CHOC, pit: SINK },
-  { name: 'Veggie patch', key: 3, bg: '#17140d', rim: ['#5d3b20', '#8f5f34'], floor: ['#ecd2a4', '#e3c591'], speck: ['rgba(130,85,35,.16)', 'rgba(255,245,220,.35)'], mark: '115,80,40', shadow: 'rgba(85,55,20,.28)', wall: 'veg', w: ['#5fa845', '#3f7a22', '#7cc04b', 'rgba(0,0,0,0)'], pit: SINK },
-  { name: 'Butter dish', key: 5, bg: '#101a24', rim: ['#2c5876', '#4c86a8'], floor: ['#eef3f6', '#c6dcea'], speck: ['rgba(80,120,150,.10)', 'rgba(255,255,255,.6)'], mark: '95,120,140', shadow: 'rgba(40,70,100,.24)', wall: 'waffle', w: ['#dc9d3a', '#a8661c', '#b97722', 'rgba(0,0,0,0)'], pit: SINK },
-  { name: 'Sushi belt', key: -2, bg: '#1c1213', rim: ['#7d2322', '#b23a33'], floor: ['#f1e8dc', '#e9cfc4'], speck: ['rgba(120,80,60,.10)', 'rgba(255,255,255,.4)'], mark: '110,80,70', shadow: 'rgba(70,40,35,.28)', wall: 'choc', w: CHOC, pit: SINK },
-  { name: 'Midnight snack', key: -4, bg: '#0c0a14', rim: ['#2c2440', '#43375f'], floor: ['#c3b4d6', '#a99bc4'], speck: ['rgba(70,45,100,.14)', 'rgba(255,240,255,.2)'], mark: '75,55,95', shadow: 'rgba(35,20,55,.32)', wall: 'waffle', w: ['#dc9d3a', '#a8661c', '#b97722', 'rgba(0,0,0,0)'], pit: SINK },
-  { name: "Chef's specials", key: 2, bg: '#1d1512', rim: ['#6e4526', '#a9713f'], floor: ['#f4eedd', '#cfe2d6'], speck: ['rgba(120,100,70,.10)', 'rgba(255,255,255,.5)'], mark: '105,95,75', shadow: 'rgba(70,50,35,.26)', wall: 'choc', w: CHOC, pit: SINK }
+// The food theme: 60 levels in four meals of 15. The first 30 use the classic maps, the rest are its own.
+// Each meal has its own floor, table edge, light, spills and bite-sized walls, and changes its solid walls every five levels.
+const SINK = ['#c3ccd0', '#6b777d', '#22292d'], WALLCOL = { waffle: '#dc9d3a', toast: '#e8bd78', bacon: '#c2473a', cheese: '#f7c93c', veg: '#5fa845', loaf: '#c98a3f', maki: '#24302b', corn: '#f3c22e', steak: '#8a4330', choc: '#74452a', cookie: '#cf9550', candy: '#ee5a6b' };
+const MEALS = [
+  { name: 'Breakfast', keys: [0, 2, 4], walls: ['waffle', 'toast', 'bacon'], bg: '#1b1610', rim: ['#2f5f8f', '#e9f1f7', '#7fb0d8'], floor: ['#fbf3dc', '#f6e3ae'], speck: ['rgba(150,110,40,.12)', 'rgba(255,255,255,.55)'], mark: '125,100,60', shadow: 'rgba(95,65,20,.26)', light: 'sun',
+    slickName: 'butter', slick: ['#ffdf6e', '#ffe58a', '#dcae34'], goo: ['#8f4d10', '#c9771c', 'rgba(255,225,160,.75)'], stain: 'coffee',
+    bite: { kind: 'pancake', side: '#d9964a', cream: '#f6d79a', base: '#a9672a', top: '#e2a354', bitTop: '#f3d08f', crumbs: ['#e2a354', '#f6d79a', '#a9672a'] } },
+  { name: 'Lunch', keys: [-2, 1, -4], walls: ['cheese', 'veg', 'loaf'], bg: '#131a12', rim: ['#a52a2a', '#fbf4ea', '#dd5a52'], floor: ['#f4efe2', '#cfe3cd'], speck: ['rgba(80,110,60,.12)', 'rgba(255,255,255,.5)'], mark: '95,100,75', shadow: 'rgba(50,60,30,.26)', light: 'day',
+    slickName: 'lemonade', slick: ['#ffb3a6', '#ffc0b2', '#e27f72'], goo: ['#c98508', '#f5b829', 'rgba(255,245,200,.8)'], stain: 'herb',
+    bite: { kind: 'sandwich', side: '#e6b56c', cream: '#79bf4a', base: '#c0392b', top: '#eec58a', bitTop: '#fbe7c2', crumbs: ['#eec58a', '#79bf4a', '#e2574a'] } },
+  { name: 'Dinner', keys: [-5, -3, 0], walls: ['maki', 'corn', 'steak'], bg: '#120d10', rim: ['#3a1c12', '#6b3820', '#d9a94a'], floor: ['#a9808a', '#9b727d'], speck: ['rgba(60,25,35,.16)', 'rgba(255,235,220,.16)'], mark: '60,30,38', shadow: 'rgba(40,14,22,.36)', light: 'candle',
+    slickName: 'olive oil', slick: ['#c9c25a', '#d3cc69', '#918b2c'], goo: ['#3b1d10', '#6a3a20', 'rgba(255,205,160,.55)'], stain: 'wine',
+    bite: { kind: 'pie', side: '#c98a45', cream: '#8c3a22', base: '#8f5a24', top: '#e0a75a', bitTop: '#a5482b', crumbs: ['#e0a75a', '#a5482b', '#f2cf94'] } },
+  { name: 'Dessert', keys: [5, 7, 3], walls: ['choc', 'cookie', 'candy'], bg: '#1c1018', rim: ['#d0608e', '#fbd3e2', '#f58cae'], floor: ['#fdf1f2', '#d5ece6'], speck: ['rgba(150,90,120,.12)', 'rgba(255,255,255,.6)'], mark: '120,90,110', shadow: 'rgba(95,45,75,.24)', light: 'sprinkle',
+    slickName: 'melted ice cream', slick: ['#fff0c9', '#fff6dc', '#dcb978'], goo: ['#a27bd0', '#d3b4f3', 'rgba(255,255,255,.75)'], stain: 'sprinkle',
+    bite: { kind: 'cake', side: '#eebf77', cream: '#fff6e6', base: '#c98f45', top: '#f58cae', bitTop: '#f3cf8e', crumbs: ['#f3cf8e', '#fff6e6', '#f07ba0'] } }
 ];
-const WORLD_LEN = 6, kitchen = () => G.theme === 'kitchen', worlds = () => kitchen() ? KITCHEN : WORLDS, levelCount = () => worlds().length * WORLD_LEN;
-const worldOf = i => worlds()[Math.min(worlds().length - 1, (i / WORLD_LEN) | 0)];
-const tipOf = L => L.tip ? (kitchen() ? L.tip.replace('New: ice', 'New: butter').replace('on the ice', 'on the butter') : L.tip) : kitchen() && L === LEVELS[0] ? 'Cake walls: shells eat them in two bites' : '';
+const MEAL_LEN = 15, LOOKS = MEALS.flatMap(m => m.walls.map((wall, n) => ({ ...m, wall, key: m.keys[n], pit: SINK, w: [WALLCOL[wall], '#000', '#000', 'rgba(0,0,0,0)'] })));
+const WORLD_LEN = 6, kitchen = () => G.theme === 'kitchen', levelCount = () => kitchen() ? MEALS.length * MEAL_LEN : WORLDS.length * WORLD_LEN;
+const worldOf = i => kitchen() ? LOOKS[Math.min(LOOKS.length - 1, (i / 5) | 0)] : WORLDS[Math.min(WORLDS.length - 1, (i / WORLD_LEN) | 0)];
+// The first 30 maps are shared, but in the food theme they get their own names.
+const FOODNAMES = ['Wake-up waffles', 'Two towers of toast', 'Short stack', 'Maple bank shot', 'Pancake yard', 'Toast express', 'Sinkholes', 'Egg timer', 'Crumpet hall', 'Coffee crossfire', "Sapper's skillet", 'The Warden wakes', 'Butter slide', 'Porridge fight', 'Bacon and butter',
+  'Lemonade pond', 'Picnic parade', 'Cold cuts', 'Lunch line', 'Cheese doors', 'Salad bar', 'Sandwich line', 'Double lunchbox', 'The Overseer', 'Fridge light', 'Bread and shadows', 'Late lunch', 'Night shift', 'Last sandwich', "Overseer's lunch"];
+const nameOf = i => kitchen() && FOODNAMES[i] || LEVELS[i].name;
+const tipOf = L => {
+  if (!kitchen()) return L.tip || '';
+  const n = LEVELS.indexOf(L), slick = worldOf(n).slickName;
+  if (!L.tip) return n === 0 ? 'Pancake walls: shells eat them in two bites' : '';
+  return L.tip.replace('New: ice.', `New: ${slick}.`).replace('on the ice', `on the ${slick}`);
+};
 
 /* ---------- Tank types (all original) ---------- */
 const TYPES = {
@@ -685,15 +1110,16 @@ const TYPES = {
   lobber:   { name: 'Lobber',   body: '#7b4b2e', dark: '#432512', trim: '#f2c84b', speed: 0,   turret: 3.0, cd: 3.4, lob: true, maxShells: 0, shellSpeed: 200, bounces: 0, aimBounces: 0, mines: 0, jitter: 0, blind: 0 },
   bulwark:  { name: 'Bulwark',  body: '#6b7f86', dark: '#3b4a50', speed: 40,  turret: 0.75, cd: 2.4, shield: 1.05, maxShells: 1, shellSpeed: 200, bounces: 1, aimBounces: 0, mines: 0, jitter: 0.05, blind: 0.15 },
   toaster:  { name: 'Toaster',  body: '#c3cdd3', dark: '#56626a', trim: '#e0533a', speed: 38, turret: 1.6, cd: 2.5, twin: true, maxShells: 2, shellSpeed: 200, bounces: 1, aimBounces: 0, mines: 0, jitter: 0.05, blind: 0.15 },
+  baron:    { name: 'Sugar Baron', body: '#f79ac0', dark: '#8c2f5c', trim: '#fff3a8', speed: 54, turret: 2.2, cd: 2.1, spread: 5, volley: true, hp: 9, r: 18, big: 1.25, maxShells: 10, shellSpeed: 205, bounces: 1, aimBounces: 1, mines: 2, mineCd: 5, jitter: 0.04, blind: 0.1 },
   chef:     { name: 'Head Chef', body: '#f7f3ea', dark: '#7d6f62', trim: '#e0453a', speed: 52, turret: 2.3, cd: 2.0, spread: 3, volley: true, pies: 5, hp: 7, r: 18, big: 1.25, maxShells: 6, shellSpeed: 215, bounces: 1, aimBounces: 1, mines: 0, jitter: 0.04, blind: 0.1 },
   overseer: { name: 'Overseer', body: '#3f4757', dark: '#1d222c', trim: '#ff6b4a', speed: 58, turret: 2.2, cd: 1.9, spread: 3, hp: 6, r: 18, big: 1.25, maxShells: 6, shellSpeed: 215, bounces: 1, aimBounces: 0, mines: 1, mineCd: 8, jitter: 0.04, blind: 0.2 }
 };
-const LETTER = { a: 'pillbox', b: 'prowler', c: 'ricochet', d: 'comet', e: 'sapper', f: 'warden', g: 'lobber', h: 'bulwark', k: 'overseer', m: 'chef', t: 'toaster' };
+const LETTER = { a: 'pillbox', b: 'prowler', c: 'ricochet', d: 'comet', e: 'sapper', f: 'warden', g: 'lobber', h: 'bulwark', k: 'overseer', m: 'chef', t: 'toaster', u: 'baron' };
 const PCOL = [{ body: '#1fa89e', dark: '#0e615c', ring: '#36e0d2' }, { body: '#f08a24', dark: '#9e5310', ring: '#ffb35c' }];
 
 /* ---------- State ---------- */
 const coarse = matchMedia('(pointer: coarse)').matches;
-const G = { theme: store.get('theme', 'classic') === 'kitchen' ? 'kitchen' : 'classic', phase: 'title', phaseT: 0, t: 0, level: 0, lives: 4, grid: [], tanks: [], shells: [], mines: [], parts: [], marks: [], decals: [], chain: [], lobs: [], floor: [], doors: [], doorT: 0, spawns: [], waves: [], coming: [], dark: false,
+const G = { theme: store.get('theme', 'kitchen') === 'classic' ? 'classic' : 'kitchen', phase: 'title', phaseT: 0, t: 0, level: 0, lives: 4, grid: [], tanks: [], shells: [], mines: [], parts: [], marks: [], decals: [], chain: [], lobs: [], floor: [], doors: [], doorT: 0, spawns: [], waves: [], coming: [], dark: false,
   shake: 0, dirty: true, paused: false, ff: store.get('ff', false), best: store.get('best', 0), kills: 0, startTime: 0, muted: store.get('muted', false) };
 const slots = [
   { type: store.get('in0', coarse ? 'touch' : 'mouse'), phone: null },
@@ -735,7 +1161,8 @@ function loadLevel(i) {
     for (let c = 0; c < COLS; c++) {
       const ch = row[c], x = c * C + C / 2, y = r * C + C / 2;
       G.grid[r].push(ch === '#' || ch === '=' || ch === 'V' ? 1 : ch === 'x' ? (kitchen() ? 5 : 2) : ch === 'o' ? 3 : ch === ':' ? 4 : ch === 'K' ? 5 : ch === 'J' ? 6 : 0);
-      G.floor[r].push('i<>^v~'.includes(ch) ? ch : /[a-zPQ]/.test(ch) && row[c - 1] === 'i' && row[c + 1] === 'i' ? 'i' : /[a-zPQ]/.test(ch) && row[c - 1] === '~' && row[c + 1] === '~' ? '~' : ''); // a tank that starts on ice or frosting has it underneath
+      const near = k => /[a-zPQ]/.test(ch) && ((row[c - 1] === k && row[c + 1] === k) || (i >= 30 && !'xo'.includes(ch) && (row[c - 1] === k || row[c + 1] === k)));
+      G.floor[r].push('i<>^v~'.includes(ch) ? ch : near('i') ? 'i' : near('~') ? '~' : ''); // a tank that starts on a spill has it underneath
       if (ch === '|' || ch === ':') G.doors.push({ r, c, late: ch === ':', shut: ch === ':' ? 1 : 0 });
       if (ch === 'H' || ch === 'Y') {
         G.hobCells.add(r * COLS + c);
@@ -947,12 +1374,12 @@ function splat(s) {
   const n = G.decals.filter(d => d.k === 'sauce').length; if (n > 50) G.decals.splice(G.decals.findIndex(d => d.k === 'sauce'), 1);
 }
 // Mustard for the players, ketchup for enemies, hot sauce for fast shells, mayo for the Chef: [fill, edge, shine]
-const sauceOf = s => s.owner.side === 0 ? ['#ffc81f', '#8a5a00', '#fff3b8'] : s.fast ? ['#ff5a1a', '#7d1c00', '#ffd08a'] : s.owner.kind === 'chef' ? ['#fffbe8', '#6d5b3f', '#ffffff'] : ['#e02a26', '#6d0b0d', '#ffb3a8'];
+const sauceOf = s => s.owner.side === 0 ? ['#ffc81f', '#8a5a00', '#fff3b8'] : s.fast ? ['#ff5a1a', '#7d1c00', '#ffd08a'] : s.owner.kind === 'baron' ? ['#ff6fae', '#7d1748', '#fff'] : s.owner.kind === 'chef' ? ['#fffbe8', '#6d5b3f', '#ffffff'] : ['#e02a26', '#6d0b0d', '#ffb3a8'];
 function killShell(i, fx) { const s = G.shells[i]; if (fx && kitchen() && s.owner.kind !== 'toaster') splat(s); s.owner.shellsOut = Math.max(0, s.owner.shellsOut - 1); G.shells.splice(i, 1); if (fx) puff(s.x, s.y, 6); }
 let lastBounceSfx = 0;
 // Cake stops a shell but loses a bite; the second bite finishes it. Jelly bounces a shell without using up its bounce.
 const JELLY_MAX = 4;
-function crumbs(x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(30, 140); G.parts.push({ k: 'chip', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rnd(0.4, 0.9), size: rnd(3, 7), col: ['#f3cf8e', '#fff6e6', '#f07ba0'][i % 3], rot: rnd(0, TAU) }); } }
+function crumbs(x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(30, 140); G.parts.push({ k: 'chip', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rnd(0.4, 0.9), size: rnd(3, 7), col: worldOf(G.level).bite.crumbs[i % 3], rot: rnd(0, TAU) }); } }
 function biteCake(x, y) {
   const c = Math.floor(x / C), r = Math.floor(y / C), k = r * COLS + c; G.cake[k] = (G.cake[k] || 0) + 1;
   if (G.cake[k] > 1) G.grid[r][c] = 0;
@@ -1064,6 +1491,7 @@ function updateHobs(dt) {
     for (const m of G.mines) if (Math.hypot(m.x - h.x, m.y - h.y) < HOB_R) m.fuse = Math.min(m.fuse, m.t);
   }
   if (lit) sfx('sizzle');
+  for (const h of G.hobs) if (h.hot > 0.6 && Math.random() < dt * 5) G.parts.push({ k: 'steam', x: h.x + rnd(-16, 16), y: h.y + rnd(-14, 14), vx: rnd(-5, 5), vy: rnd(-55, -35), life: 0, max: rnd(0.9, 1.5), size: rnd(5, 9) });
 }
 // A banana peel sends a tank skidding the way it was going. Each peel works once.
 const SLIP_T = 0.75;
@@ -1136,7 +1564,7 @@ function killTank(tk, by) {
   if (tk.side === 0 && pidOf(tk)) tvSend({ k: 'fx', id: pidOf(tk), e: 'down' });
   G.shake = Math.min(16, G.shake + 7);
   for (let i = 0; i < 20; i++) { const a = rnd(0, TAU), v = rnd(40, 170); G.parts.push({ k: 'fire', x: tk.x, y: tk.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rnd(0.3, 0.7), size: rnd(6, 14) }); }
-  for (let i = 0; i < 10; i++) { const a = rnd(0, TAU), v = rnd(60, 200); G.parts.push({ k: 'chip', x: tk.x, y: tk.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rnd(0.5, 0.9), size: rnd(3, 6), col: tk.body, rot: rnd(0, TAU) }); }
+  for (let i = 0; i < 10; i++) { const a = rnd(0, TAU), v = rnd(60, 200); G.parts.push({ k: 'chip', x: tk.x, y: tk.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rnd(0.5, 0.9), size: rnd(3, 6), col: kitchen() && i % 2 ? ['#86d653', '#ffc62e', '#e39a42', '#5a2c16', '#e0402f'][(i >> 1) % 5] : tk.body, rot: rnd(0, TAU) }); }
   addDecal({ k: 'wreck', x: tk.x, y: tk.y, a: tk.a, col: tk.dark });
   sfx(tk.side === 0 ? 'down' : 'pop');
 }
@@ -1385,6 +1813,7 @@ function bakeArena(part) {
   else {
     b.fillStyle = T.rim[0]; rr(b, -RIM, -RIM, W + RIM * 2, H + RIM * 2, 14); b.fill();
     b.fillStyle = T.rim[1]; rr(b, -RIM + 3, -RIM + 3, W + RIM * 2 - 6, H + RIM * 2 - 6, 12); b.fill();
+    if (kitchen()) paintRim(b, T);
   }
   const each = f => { for (let r = Math.max(0, r0 - 1); r <= Math.min(ROWS - 1, r1 + 1); r++) for (let c = Math.max(0, c0 - 1); c <= Math.min(COLS - 1, c1 + 1); c++) f(r, c, c * C, r * C, G.grid[r][c]); };
   b.fillStyle = T.floor[0]; b.fillRect(0, 0, W, H);
@@ -1392,11 +1821,12 @@ function bakeArena(part) {
     if ((r + c) % 2) { b.fillStyle = T.floor[1]; b.fillRect(x, y, C, C); }
     const rand = seeded(G.level * 400 + r * COLS + c + 3), f = G.floor[r][c]; rand();
     for (let i = 0; i < 3; i++) { b.fillStyle = T.speck[rand() < 0.5 ? 0 : 1]; b.fillRect(x + rand() * (C - 2), y + rand() * (C - 2), 2, 2); }
-    if (kitchen()) { b.strokeStyle = 'rgba(120,110,90,.16)'; b.lineWidth = 1.5; b.strokeRect(x, y, C, C); }
+    if (kitchen()) { b.strokeStyle = 'rgba(90,70,50,.13)'; b.lineWidth = 1.5; b.strokeRect(x, y, C, C); b.fillStyle = 'rgba(255,255,255,.22)'; b.fillRect(x + 1, y + 1, C - 2, 1.5); if (!f && !G.grid[r][c]) paintStain(b, T, r, c, x, y); }
     if (f === 'i') paintIce(b, r, c, x, y, rand);
     else if (f === '~') paintFrosting(b, r, c, x, y, rand);
     else if (f) { b.fillStyle = '#3d3f45'; b.fillRect(x, y, C, C); const [dx, dy] = BELT[f]; b.fillStyle = '#6a6d75'; if (dx) { b.fillRect(x, y, C, 3); b.fillRect(x, y + C - 3, C, 3); } else { b.fillRect(x, y, 3, C); b.fillRect(x + C - 3, y, 3, C); } }
   });
+  if (kitchen()) paintLight(b, T);
   for (const h of G.hobs) paintHob(b, h);
   for (const d of G.doors) { const x = d.c * C, y = d.r * C; b.fillStyle = 'rgba(30,28,34,.5)'; b.fillRect(x, y, C, C); b.fillStyle = 'rgba(0,0,0,.25)'; b.fillRect(x + 4, y + 4, C - 8, C - 8); }
   b.fillStyle = T.shadow; b.fillRect(0, 0, W, 6); b.fillRect(0, 0, 6, H);
@@ -1411,8 +1841,8 @@ function bakeArena(part) {
     if (v === 6) return paintJelly(b, r, c, x, y);
     if (v !== 1 && v !== 2) return;
     const face = r + 1 < ROWS && G.grid[r + 1][c] === v ? 0 : 9;
-    if (v === 1 && (G.look[r][c] === '=' || T.wall === 'waffle')) paintWaffle(b, r, c, x, y, face);
-    else if (v === 1 && (G.look[r][c] === 'V' || T.wall === 'veg')) paintVeg(b, r, c, x, y);
+    const food = kitchen() && v === 1 && (G.look[r][c] === '=' ? 'waffle' : G.look[r][c] === 'V' ? 'veg' : T.wall);
+    if (food && FOODWALL[food]) FOODWALL[food](b, r, c, x, y, face);
     else if (v === 1) paintWall(b, T, r, c, x, y, face);
     else {
       b.fillStyle = '#8f6430'; b.fillRect(x + 1, y + C - face - 1, C - 2, face + 1);
@@ -1426,9 +1856,9 @@ function bakeArena(part) {
 }
 function paintIce(b, r, c, x, y, rand) {
   const same = (rr2, cc) => rr2 >= 0 && cc >= 0 && rr2 < ROWS && cc < COLS && G.floor[rr2][cc] === 'i';
-  const butter = kitchen();
-  b.fillStyle = butter ? ((r + c) % 2 ? '#ffe27d' : '#ffe78f') : (r + c) % 2 ? '#a9d8ee' : '#b1ddf1'; b.fillRect(x, y, C, C);
-  b.fillStyle = butter ? '#e0b33a' : '#7fbbd9'; if (!same(r - 1, c)) b.fillRect(x, y, C, 2.5); if (!same(r + 1, c)) b.fillRect(x, y + C - 2.5, C, 2.5); if (!same(r, c - 1)) b.fillRect(x, y, 2.5, C); if (!same(r, c + 1)) b.fillRect(x + C - 2.5, y, 2.5, C);
+  const slick = worldOf(G.level).slick;
+  b.fillStyle = slick ? slick[(r + c) % 2] : (r + c) % 2 ? '#a9d8ee' : '#b1ddf1'; b.fillRect(x, y, C, C);
+  b.fillStyle = slick ? slick[2] : '#7fbbd9'; if (!same(r - 1, c)) b.fillRect(x, y, C, 2.5); if (!same(r + 1, c)) b.fillRect(x, y + C - 2.5, C, 2.5); if (!same(r, c - 1)) b.fillRect(x, y, 2.5, C); if (!same(r, c + 1)) b.fillRect(x + C - 2.5, y, 2.5, C);
   if (rand() < 0.45) { b.strokeStyle = 'rgba(255,255,255,.75)'; b.lineWidth = 2; b.lineCap = 'round'; const u = 6 + rand() * 12, l = 8 + rand() * 9; b.beginPath(); b.moveTo(x + u, y + u + l); b.lineTo(x + u + l, y + u); b.stroke(); }
 }
 function paintWall(b, T, r, c, x, y, face) {
@@ -1445,13 +1875,6 @@ function paintWall(b, T, r, c, x, y, face) {
     const q = seeded(r * COLS + c + 11); q();
     for (let i = 0; i < 9; i++) { b.globalAlpha = 0.35 + q() * 0.5; b.beginPath(); b.arc(x + 5 + q() * (C - 10), y + 5 + q() * (h - 10), 2.5 + q() * 3, 0, TAU); b.fill(); }
     b.globalAlpha = 1; if (q() < 0.3) { b.fillStyle = '#ffd9e6'; b.beginPath(); b.arc(x + 8 + q() * (C - 16), y + 8 + q() * (h - 16), 2.6, 0, TAU); b.fill(); }
-  } else if (T.wall === 'choc') { // a chocolate bar, four chunks to a block
-    const u = C / 2, k = h / 2;
-    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-      const px = x + i * u + 2, py = y + j * k + 1.5, w = u - 4, q = k - 4;
-      b.fillStyle = side; rr(b, px, py + 1, w, q + 1.5, 3); b.fill(); b.fillStyle = '#87553a'; rr(b, px, py, w, q, 3); b.fill();
-      b.fillStyle = '#7a4a2f'; rr(b, px + 3, py + 3, w - 6, q - 5, 2); b.fill(); b.fillStyle = 'rgba(255,235,215,.35)'; b.fillRect(px + 3, py + 1, w - 7, 1.5);
-    }
   } else if (T.wall === 'block') {
     b.strokeRect(x + 1, y + 0.5, C - 2, h - 1.5);
     b.strokeStyle = 'rgba(255,255,255,.4)'; b.lineWidth = 2.5; b.beginPath(); b.moveTo(x + 7, y + 16); b.lineTo(x + 16, y + 7); b.stroke();
@@ -1472,9 +1895,9 @@ const around = (r, c, is) => [is(r - 1, c), is(r, c + 1), is(r + 1, c), is(r, c 
 const gridIs = v => (r, c) => !!G.grid[r] && G.grid[r][c] === v;
 function paintFrosting(b, r, c, x, y, rand) {
   const N = around(r, c, (a, k) => !!G.floor[a] && G.floor[a][k] === '~');
-  b.fillStyle = '#a27bd0'; blobCell(b, x, y, C, C, 17, ...N); b.fill();
-  const [n, e, s, o] = N, i = 3; b.fillStyle = '#d3b4f3'; blobCell(b, x + (o ? 0 : i), y + (n ? 0 : i), C - (o ? 0 : i) - (e ? 0 : i), C - (n ? 0 : i) - (s ? 0 : i), 14, ...N); b.fill();
-  if (rand() < 0.5) { b.strokeStyle = 'rgba(255,255,255,.75)'; b.lineWidth = 3; b.lineCap = 'round'; const u = 9 + rand() * 12, v = 10 + rand() * 14; b.beginPath(); b.moveTo(x + u, y + v); b.quadraticCurveTo(x + u + 6, y + v - 5, x + u + 13, y + v - 1); b.stroke(); }
+  b.fillStyle = worldOf(G.level).goo[0]; blobCell(b, x, y, C, C, 17, ...N); b.fill();
+  const [n, e, s, o] = N, i = 3; b.fillStyle = worldOf(G.level).goo[1]; blobCell(b, x + (o ? 0 : i), y + (n ? 0 : i), C - (o ? 0 : i) - (e ? 0 : i), C - (n ? 0 : i) - (s ? 0 : i), 14, ...N); b.fill();
+  if (rand() < 0.5) { b.strokeStyle = worldOf(G.level).goo[2]; b.lineWidth = 3; b.lineCap = 'round'; const u = 9 + rand() * 12, v = 10 + rand() * 14; b.beginPath(); b.moveTo(x + u, y + v); b.quadraticCurveTo(x + u + 6, y + v - 5, x + u + 13, y + v - 1); b.stroke(); }
 }
 function paintHob(b, h) {
   const x = h.c * C, y = h.r * C, S = C * 2;
@@ -1500,22 +1923,109 @@ function paintVeg(b, r, c, x, y) {
     b.fillStyle = hi; b.beginPath(); b.ellipse(x + 10, y + 9, 5, 3, -0.7, 0, TAU); b.fill();
   }
 }
+// The soft wall of each meal: pancakes, sandwiches, pies or cake. One bite leaves a ragged half.
 function paintCake(b, r, c, x, y) {
-  const deep = gridIs(5)(r + 1, c) ? 0 : 15, h = C - deep, q = seeded(r * COLS + c + 5), bit = G.cake[r * COLS + c]; q();
+  const S = worldOf(G.level).bite, deep = gridIs(5)(r + 1, c) ? 0 : 15, h = C - deep, q = seeded(r * COLS + c + 5), bit = G.cake[r * COLS + c], mid = y + h / 2; q();
   b.save();
-  if (bit) { // one bite taken: a ragged half is left
-    b.beginPath(); b.moveTo(x, y + C); b.lineTo(x, y + 21); b.arc(x + 7, y + 17, 8, 2.6, 0.2); b.arc(x + 21, y + 19, 8, 3.4, 0.1); b.arc(x + 34, y + 14, 8, 2.8, 5.6); b.lineTo(x + C, y + C); b.closePath(); b.clip();
-  }
-  b.fillStyle = '#eebf77'; b.fillRect(x, y + h - 1, C, deep + 1);
-  if (deep) { b.fillStyle = '#fff6e6'; b.fillRect(x, y + h + 5, C, 3); b.fillStyle = '#c98f45'; b.fillRect(x, y + C - 1.5, C, 1.5); }
-  b.fillStyle = bit ? '#f3cf8e' : '#f58cae'; b.fillRect(x, y - 1, C, h + 1);
-  if (deep) { b.fillStyle = bit ? '#eebf77' : '#f58cae'; for (let i = 0; i < 4; i++) { b.beginPath(); b.arc(x + 5 + i * 10, y + h - 1, 5, 0, Math.PI); b.fill(); } }
+  if (bit) { b.beginPath(); b.moveTo(x, y + C); b.lineTo(x, y + 21); b.arc(x + 7, y + 17, 8, 2.6, 0.2); b.arc(x + 21, y + 19, 8, 3.4, 0.1); b.arc(x + 34, y + 14, 8, 2.8, 5.6); b.lineTo(x + C, y + C); b.closePath(); b.clip(); }
+  b.fillStyle = S.side; b.fillRect(x, y + h - 1, C, deep + 1);
+  if (deep) { b.fillStyle = S.cream; b.fillRect(x, y + h + 5, C, 4); b.fillStyle = S.base; b.fillRect(x, y + C - 2, C, 2); }
+  b.fillStyle = bit ? S.bitTop : S.top; b.fillRect(x, y - 1, C, h + 1);
+  if (deep && S.kind !== 'sandwich') { b.fillStyle = bit ? S.side : S.kind === 'pancake' ? '#b5651d' : S.top; for (let i = 0; i < 4; i++) { b.beginPath(); b.arc(x + 5 + i * 10, y + h - 1, S.kind === 'pancake' ? 3 + q() * 3 : 5, 0, Math.PI); b.fill(); } }
   if (!bit) {
-    b.fillStyle = 'rgba(255,255,255,.45)'; b.fillRect(x, y - 1, C, 3);
-    for (let i = 0; i < 7; i++) { b.save(); b.translate(x + 5 + q() * 30, y + 5 + q() * (h - 10)); b.rotate(q() * 3); b.fillStyle = ['#ffffff', '#ffe066', '#6fd3c7', '#a06be0'][i % 4]; b.fillRect(-3, -1, 6, 2.2); b.restore(); }
-    if ((r + c) % 2) { b.fillStyle = '#fff6f0'; b.beginPath(); b.arc(x + 20, y + h / 2, 8, 0, TAU); b.fill(); b.fillStyle = '#cf2338'; b.beginPath(); b.arc(x + 20, y + h / 2 - 2, 5, 0, TAU); b.fill(); b.fillStyle = 'rgba(255,255,255,.8)'; b.beginPath(); b.arc(x + 18.5, y + h / 2 - 4, 1.5, 0, TAU); b.fill(); }
+    b.fillStyle = 'rgba(255,255,255,.4)'; b.fillRect(x, y - 1, C, 3);
+    if (S.kind === 'cake') {
+      for (let i = 0; i < 7; i++) { b.save(); b.translate(x + 5 + q() * 30, y + 5 + q() * (h - 10)); b.rotate(q() * 3); b.fillStyle = ['#ffffff', '#ffe066', '#6fd3c7', '#a06be0'][i % 4]; b.fillRect(-3, -1, 6, 2.2); b.restore(); }
+      if ((r + c) % 2) { b.fillStyle = '#fff6f0'; b.beginPath(); b.arc(x + 20, mid, 8, 0, TAU); b.fill(); b.fillStyle = '#cf2338'; b.beginPath(); b.arc(x + 20, mid - 2, 5, 0, TAU); b.fill(); b.fillStyle = 'rgba(255,255,255,.8)'; b.beginPath(); b.arc(x + 18.5, mid - 4, 1.5, 0, TAU); b.fill(); }
+    } else if (S.kind === 'pancake') { // syrup pool, sometimes butter or a blueberry
+      b.fillStyle = '#b5651d'; b.beginPath(); b.ellipse(x + 20, mid, 15, h / 2 - 4, 0, 0, TAU); b.fill(); b.fillStyle = '#d0832b'; b.beginPath(); b.ellipse(x + 19, mid - 1.5, 12, h / 2 - 7, 0, 0, TAU); b.fill();
+      if ((r + c) % 2) { b.fillStyle = '#d8b338'; rr(b, x + 13, mid - 5, 14, 12, 3); b.fill(); b.fillStyle = '#fff0a0'; rr(b, x + 13, mid - 7, 14, 11, 3); b.fill(); }
+      else for (const [u, v] of [[14, -2], [23, 3], [25, -4]]) { b.fillStyle = '#35408a'; b.beginPath(); b.arc(x + u, mid + v, 3.4, 0, TAU); b.fill(); b.fillStyle = '#8d97dd'; b.beginPath(); b.arc(x + u - 1, mid + v - 1, 1.1, 0, TAU); b.fill(); }
+    } else if (S.kind === 'sandwich') { // bread with the filling peeking out, held by a cocktail stick
+      b.strokeStyle = '#c98f4a'; b.lineWidth = 2.5; rr(b, x + 1.5, y + 1, C - 3, h - 2, 7); b.stroke(); b.fillStyle = '#c98f4a'; for (let i = 0; i < 5; i++) b.fillRect(x + 6 + q() * 27, y + 5 + q() * (h - 11), 2, 2);
+      if ((r + c) % 2) { b.fillStyle = '#4f8f36'; b.beginPath(); b.ellipse(x + 20, mid, 6.5, 5.5, 0, 0, TAU); b.fill(); b.fillStyle = '#a9cf5a'; b.beginPath(); b.ellipse(x + 19.3, mid - 1, 4.8, 3.8, 0, 0, TAU); b.fill(); b.fillStyle = '#d5402e'; b.beginPath(); b.arc(x + 20, mid - 1, 1.9, 0, TAU); b.fill(); }
+    } else { // pie: a lattice over the filling
+      b.fillStyle = '#a5482b'; for (const u of [5, 23]) for (const v of [3, h / 2 + 2]) { rr(b, x + u, y + v, 12, h / 2 - 6, 2); b.fill(); }
+      b.strokeStyle = 'rgba(120,65,20,.45)'; b.lineWidth = 1.2; b.beginPath(); b.moveTo(x + 20, y + 1); b.lineTo(x + 20, y + h - 1); b.moveTo(x + 1, mid); b.lineTo(x + C - 1, mid); b.stroke();
+    }
   }
   b.restore();
+}
+// Solid walls made of food. Every painter fills its whole cell, because the whole cell stops a shell.
+function slab(b, x, y, face, side, top) { const h = C - face; b.fillStyle = side; b.fillRect(x, y + h - 1, C, face + 1); b.fillStyle = top; b.fillRect(x, y - 1, C, h + 1); return h; }
+const FOODWALL = {
+  waffle: paintWaffle, veg: paintVeg,
+  choc(b, r, c, x, y, face) { // a chocolate bar, four chunks to a block
+    const h = slab(b, x, y, face, '#45240f', '#74452a'), u = C / 2, k = h / 2;
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      const px = x + i * u + 2, py = y + j * k + 1.5, w = u - 4, q = k - 4;
+      b.fillStyle = '#45240f'; rr(b, px, py + 1, w, q + 1.5, 3); b.fill(); b.fillStyle = '#87553a'; rr(b, px, py, w, q, 3); b.fill();
+      b.fillStyle = '#7a4a2f'; rr(b, px + 3, py + 3, w - 6, q - 5, 2); b.fill(); b.fillStyle = 'rgba(255,235,215,.35)'; b.fillRect(px + 3, py + 1, w - 7, 1.5);
+    }
+  },
+  toast(b, r, c, x, y, face) {
+    const h = slab(b, x, y, face, '#8a4f1c', '#b8712e'); b.fillStyle = '#f0cb8a'; rr(b, x + 4, y + 3, C - 8, h - 7, 6); b.fill(); b.fillStyle = '#e3b468'; const q = seeded(r * COLS + c + 21); q(); for (let i = 0; i < 6; i++) b.fillRect(x + 8 + q() * 22, y + 6 + q() * (h - 15), 2.5, 2);
+    if ((r * 3 + c) % 3 === 0) { b.fillStyle = '#c22b3e'; b.beginPath(); b.ellipse(x + 20, y + h / 2 - 1, 11, h / 2 - 8, 0.2, 0, TAU); b.fill(); b.fillStyle = 'rgba(255,190,195,.8)'; b.fillRect(x + 14, y + h / 2 - 5, 7, 2); } // jam
+    b.fillStyle = 'rgba(255,255,255,.25)'; b.fillRect(x + 2, y, C - 4, 2);
+  },
+  bacon(b, r, c, x, y, face) {
+    const h = slab(b, x, y, face, '#6f1d18', '#c2473a'); b.save(); b.beginPath(); b.rect(x, y - 1, C, h + 1); b.clip();
+    for (const [v, w, col] of [[6, 5, '#f4c9a6'], [16, 3, '#8e2a22'], [24, 6, '#f7d6b8'], [34, 3, '#8e2a22']]) { b.strokeStyle = col; b.lineWidth = w; b.beginPath(); for (let u = -2; u <= C + 2; u += 4) b.lineTo(x + u, y + v * h / C + Math.sin((x + u) / 20 * Math.PI) * 2.6); b.stroke(); } // the waves line up from cell to cell
+    b.restore(); b.fillStyle = 'rgba(255,255,255,.25)'; b.fillRect(x, y - 1, C, 2.5);
+  },
+  cheese(b, r, c, x, y, face) {
+    const h = slab(b, x, y, face, '#cf8d12', '#fbd04a'), q = seeded(r * COLS + c + 31); q(); b.fillStyle = '#ffe07a'; b.fillRect(x, y - 1, C, 3);
+    for (const [u, v] of [[10, 0.3], [28, 0.62], [15, 0.78]]) { const R = 2.5 + q() * 3; b.fillStyle = '#c98a14'; b.beginPath(); b.arc(x + u, y + v * h, R, 0, TAU); b.fill(); b.fillStyle = '#e5a922'; b.beginPath(); b.arc(x + u, y + v * h + 1.3, R - 1, 0, TAU); b.fill(); }
+    if (face) { b.fillStyle = '#a86d08'; b.beginPath(); b.arc(x + 12 + q() * 16, y + C - 4, 2.4, 0, TAU); b.fill(); }
+  },
+  loaf(b, r, c, x, y, face) {
+    const h = slab(b, x, y, face, '#7f4a18', '#c98a3f'); b.fillStyle = '#dba456'; rr(b, x + 2, y + 1, C - 4, h - 6, 8); b.fill();
+    b.lineCap = 'round'; for (const u of [9, 21, 33]) { b.strokeStyle = '#f8e0ae'; b.lineWidth = 4; b.beginPath(); b.moveTo(x + u - 4, y + h - 9); b.lineTo(x + u + 3, y + 6); b.stroke(); b.strokeStyle = '#a9682a'; b.lineWidth = 1.2; b.beginPath(); b.moveTo(x + u - 1.5, y + h - 8); b.lineTo(x + u + 5, y + 7); b.stroke(); }
+  },
+  maki(b, r, c, x, y) { // a sushi roll seen from above
+    b.fillStyle = '#0f1613'; rr(b, x + 0.5, y + 4, C - 1, C - 4, 13); b.fill(); b.fillStyle = '#2c3b35'; rr(b, x + 0.5, y, C - 1, C - 6, 13); b.fill();
+    b.fillStyle = '#fbf8f0'; rr(b, x + 5, y + 4, C - 10, C - 14, 10); b.fill(); b.fillStyle = '#ddd6c6'; const q = seeded(r * COLS + c + 41); q(); for (let i = 0; i < 9; i++) { b.beginPath(); b.ellipse(x + 9 + q() * 22, y + 8 + q() * 17, 2.2, 1.1, q() * 3, 0, TAU); b.fill(); }
+    const [f, g] = [['#ff8a5c', '#ffc2a3'], ['#7cc04b', '#c6ec9d'], ['#e0453a', '#ff9a85']][(r + c * 2) % 3]; b.fillStyle = f; rr(b, x + 12, y + 10, 16, 14, 5); b.fill(); b.strokeStyle = g; b.lineWidth = 2; b.beginPath(); b.moveTo(x + 15, y + 20); b.lineTo(x + 21, y + 13); b.moveTo(x + 20, y + 21); b.lineTo(x + 25, y + 15); b.stroke();
+  },
+  corn(b, r, c, x, y, face) {
+    const h = slab(b, x, y, face, '#a9780c', '#cf9a17'); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const w = 8.6, v = h / 4 - 1.6, px = x + 1 + i * 9.8, py = y + 0.5 + j * h / 4; b.fillStyle = (i + j + r + c) % 3 ? '#f7cf3f' : '#ffe27a'; rr(b, px, py, w, v, 3); b.fill(); b.fillStyle = 'rgba(255,255,255,.55)'; b.fillRect(px + 2, py + 1.2, 3.5, 1.4); }
+  },
+  steak(b, r, c, x, y, face) {
+    const h = slab(b, x, y, face, '#4a1d12', '#8a4330'); b.fillStyle = '#9d523c'; rr(b, x + 3, y + 2, C - 6, h - 6, 8); b.fill();
+    b.strokeStyle = '#4b2015'; b.lineWidth = 3; b.lineCap = 'round'; b.beginPath(); for (const u of [6, 17, 28]) { b.moveTo(x + u, y + h - 7); b.lineTo(x + u + 7, y + 5); } b.stroke();
+    b.fillStyle = 'rgba(255,225,200,.35)'; b.fillRect(x + 2, y, C - 4, 2); if ((r + c) % 3 === 0) { b.fillStyle = '#5f9d3c'; for (const [u, v] of [[22, 12], [26, 15], [21, 17]]) { b.beginPath(); b.ellipse(x + u, y + v, 3, 1.5, u, 0, TAU); b.fill(); } }
+  },
+  cookie(b, r, c, x, y, face) {
+    const h = slab(b, x, y, face, '#87531f', '#c78a43'); b.fillStyle = '#dba55c'; rr(b, x + 2, y + 1, C - 4, h - 5, 9); b.fill(); const q = seeded(r * COLS + c + 51); q();
+    for (const [u, v] of [[10, 0.28], [27, 0.22], [19, 0.52], [31, 0.66], [9, 0.72]]) { const R = 2.4 + q() * 1.6; b.fillStyle = '#3f2210'; b.beginPath(); b.arc(x + u, y + v * h, R, 0, TAU); b.fill(); b.fillStyle = '#7a4a2f'; b.beginPath(); b.arc(x + u - 0.7, y + v * h - 0.8, R * 0.45, 0, TAU); b.fill(); }
+  },
+  candy(b, r, c, x, y, face) {
+    const h = slab(b, x, y, face, '#b2263c', '#fff7f7'); b.save(); b.beginPath(); b.rect(x, y - 1, C, h + 1); b.clip(); b.fillStyle = '#ee4a5f'; for (let i = -2; i < 4; i++) { const u = x + i * 20; b.beginPath(); b.moveTo(u, y + C); b.lineTo(u + 10, y + C); b.lineTo(u + 50, y); b.lineTo(u + 40, y); b.fill(); } b.restore();
+    b.fillStyle = 'rgba(255,255,255,.6)'; b.fillRect(x, y + 2, C, 3); if (face) { b.fillStyle = 'rgba(255,255,255,.35)'; b.fillRect(x, y + h, C, 2); }
+  }
+};
+// The table edge: checked cloth for breakfast and lunch, polished wood for dinner, icing with sprinkles for dessert.
+function paintRim(b, T) {
+  const O = RIM, X = W + O * 2, Y = H + O * 2;
+  b.save(); rr(b, -O, -O, X, Y, 14); b.clip(); b.fillStyle = T.rim[1]; b.fillRect(-O, -O, X, Y);
+  if (T.light === 'candle') { b.strokeStyle = 'rgba(30,10,5,.35)'; b.lineWidth = 1; for (const v of [-12, -8, -5, H + 5, H + 9, H + 12]) { b.beginPath(); for (let u = -O; u <= W + O; u += 12) b.lineTo(u, v + Math.sin(u / 47 + v) * 1.2); b.stroke(); } b.strokeStyle = T.rim[2]; b.lineWidth = 2; b.strokeRect(-3, -3, W + 6, H + 6); }
+  else if (T.light === 'sprinkle') { const q = seeded(77); q(); for (let i = 0; i < 420; i++) { const u = q() * X - O, v = q() * Y - O; if (u > 0 && u < W && v > 0 && v < H) { q(); continue; } b.save(); b.translate(u, v); b.rotate(q() * 3); b.fillStyle = ['#ff6f9f', '#ffffff', '#6fd3c7', '#ffd23f', '#a06be0'][i % 5]; b.fillRect(-3, -1, 6, 2.2); b.restore(); } for (let u = -10; u < W + O; u += 20) for (const v of [-O, H + O]) { b.fillStyle = T.rim[2]; b.beginPath(); b.arc(u, v, 8, 0, TAU); b.fill(); } for (let v = -10; v < H + O; v += 20) for (const u of [-O, W + O]) { b.fillStyle = T.rim[2]; b.beginPath(); b.arc(u, v, 8, 0, TAU); b.fill(); } }
+  else { b.globalAlpha = 0.5; b.fillStyle = T.rim[2]; for (let u = -O; u < W + O; u += 16) b.fillRect(u, -O, 8, Y); for (let v = -O; v < H + O; v += 16) b.fillRect(-O, v, X, 8); b.globalAlpha = 1; }
+  b.strokeStyle = T.rim[0]; b.lineWidth = 5; rr(b, -O, -O, X, Y, 14); b.stroke(); b.restore();
+}
+// Crumbs and stains on the floor: always faint, so nothing on the floor looks solid.
+function paintStain(b, T, r, c, x, y) {
+  const q = seeded(G.level * 91 + r * 53 + c * 17 + 7); q(); q(); if (q() > (T.stain === 'coffee' || T.stain === 'wine' ? 0.025 : 0.07)) return;
+  const u = x + 12 + q() * 16, v = y + 12 + q() * 16; b.save();
+  if (T.stain === 'coffee' || T.stain === 'wine') { b.globalAlpha = 0.17; b.strokeStyle = T.stain === 'wine' ? '#5c0f24' : '#7a4617'; b.lineWidth = 2.5; b.beginPath(); b.arc(u, v, 9, q() * 3, 4.6 + q()); b.stroke(); b.fillStyle = b.strokeStyle; b.beginPath(); b.arc(u + 11, v + 7, 1.6, 0, TAU); b.fill(); }
+  else for (let i = 0; i < 6; i++) { b.save(); b.translate(u + q() * 18 - 9, v + q() * 18 - 9); b.rotate(q() * 3); b.globalAlpha = 0.45; b.fillStyle = T.stain === 'herb' ? ['#5f9d3c', '#83b95a'][i % 2] : ['#ff7fab', '#5fc9bc', '#ffc93f', '#a97be6'][i % 4]; if (T.stain === 'herb') { b.beginPath(); b.ellipse(0, 0, 3, 1.4, 0, 0, TAU); b.fill(); } else b.fillRect(-3, -1, 6, 2); b.restore(); }
+  b.restore();
+}
+// Light over the floor: morning sun through a window, soft daylight, candles at dinner. Edges are a little darker everywhere.
+function paintLight(b, T) {
+  if (T.light === 'sun') { b.fillStyle = 'rgba(255,250,215,.38)'; for (const u of [150, 330, 560, 740]) { b.beginPath(); b.moveTo(u, 0); b.lineTo(u + 120, 0); b.lineTo(u - 180, H); b.lineTo(u - 300, H); b.fill(); } }
+  if (T.light === 'candle') for (const [u, v] of [[W * 0.2, H * 0.25], [W * 0.8, H * 0.25], [W * 0.5, H * 0.55], [W * 0.2, H * 0.85], [W * 0.8, H * 0.85]]) { const g = b.createRadialGradient(u, v, 10, u, v, 210); g.addColorStop(0, 'rgba(255,200,120,.42)'); g.addColorStop(1, 'rgba(255,190,110,0)'); b.fillStyle = g; b.fillRect(0, 0, W, H); }
+  const g = b.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.66); g.addColorStop(0, 'rgba(40,20,10,0)'); g.addColorStop(1, T.light === 'candle' ? 'rgba(35,8,20,.38)' : 'rgba(80,45,15,.16)'); b.fillStyle = g; b.fillRect(0, 0, W, H);
 }
 const JELLY = [['#e8384f', '#a81b33', '#ff8a96'], ['#58b947', '#2f7d27', '#a9ea93'], ['#8b55d6', '#55299a', '#c6a3f7'], ['#f0862e', '#b2540d', '#ffc182']];
 const jellyCol = (r, c) => JELLY[(G.jelly[r * COLS + c] || 0) % JELLY.length];
@@ -1568,6 +2078,7 @@ function drawNight(c) {
   }
   for (const s of G.shells) lamp(s.x, s.y, 50, 0.9);
   for (const m of G.mines) lamp(m.x, m.y, 34, 0.8);
+  for (const h of G.hobs) if (h.hot > 0.02) lamp(h.x, h.y, h.st === 2 ? 130 : 75, h.hot);
   for (const w of G.coming) lamp(w.x, w.y, 60, 0.9);
   for (const p of G.parts) if (p.k === 'ring') lamp(p.x, p.y, p.size * 3.2, 1 - p.life / p.max); else if (p.k === 'flash') lamp(p.x, p.y, 95, 1 - p.life / p.max);
   n.globalAlpha = 1; c.drawImage(night, -RIM, -RIM, W + RIM * 2, H + RIM * 2);
@@ -1655,6 +2166,11 @@ function drawTank(tk) {
     c.fillStyle = '#b9ac9c'; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; c.beginPath(); c.arc(Math.cos(a) * 7, Math.sin(a) * 7 + 1.5, 6.5, 0, TAU); c.fill(); }
     c.fillStyle = '#ffffff'; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; c.beginPath(); c.arc(Math.cos(a) * 7, Math.sin(a) * 7, 6, 0, TAU); c.fill(); }
     c.fillStyle = '#f1ebe0'; c.beginPath(); c.arc(0, 0, 5, 0, TAU); c.fill(); c.fillStyle = tk.trim; c.beginPath(); c.arc(0, 0, 2, 0, TAU); c.fill();
+  }
+  if (tk.kind === 'baron') { // a three-tier cake with a cherry
+    for (const [q, col, edge] of [[13, '#f79ac0', '#8c2f5c'], [9.5, '#fff6ee', '#d9a9bd'], [6, '#8fd8ea', '#3d8ba0']]) { c.fillStyle = edge; c.beginPath(); c.arc(0, 0, q + 1, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(0, -0.5, q, 0, TAU); c.fill(); }
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; c.fillStyle = i % 2 ? '#ffe066' : '#fff'; c.beginPath(); c.arc(Math.cos(a) * 11.4, Math.sin(a) * 11.4, 1.5, 0, TAU); c.fill(); }
+    c.fillStyle = '#cf2338'; c.beginPath(); c.arc(0, 0, 3.4, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(-1, -1.2, 1, 0, TAU); c.fill();
   }
   if (tk.hurtT != null && G.t - tk.hurtT < 0.14) { c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc(0, 0, 19, 0, TAU); c.fill(); }
   c.restore();
@@ -1810,6 +2326,7 @@ function draw() {
     const k = p.life / p.max;
     if (p.k === 'fire') { c.fillStyle = k < 0.3 ? '#fff1b0' : k < 0.6 ? '#ffb238' : '#e2532c'; c.globalAlpha = 1 - k; c.beginPath(); c.arc(p.x, p.y, p.size * (0.6 + k), 0, TAU); c.fill(); }
     else if (p.k === 'smoke') { c.fillStyle = '#6d6259'; c.globalAlpha = 0.45 * (1 - k); c.beginPath(); c.arc(p.x, p.y, p.size * (0.7 + k), 0, TAU); c.fill(); }
+    else if (p.k === 'steam') { c.fillStyle = '#fff'; c.globalAlpha = 0.28 * Math.sin(k * Math.PI); c.beginPath(); c.arc(p.x, p.y, p.size * (0.7 + k), 0, TAU); c.fill(); }
     else if (p.k === 'spark') { c.strokeStyle = '#fff4c2'; c.globalAlpha = 1 - k; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03); c.stroke(); }
     else if (p.k === 'chip') { c.save(); c.translate(p.x, p.y); c.rotate(p.rot + k * 8); c.globalAlpha = 1 - k * k; c.fillStyle = p.col; c.fillRect(-p.size / 2, -p.size / 2, p.size, p.size); c.restore(); }
     else if (p.k === 'flash') { c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.globalAlpha = 1 - k; c.fillStyle = '#fff6c8'; c.beginPath(); c.moveTo(-2, -5); c.lineTo(p.size, 0); c.lineTo(-2, 5); c.closePath(); c.fill(); c.fillStyle = '#ffd15a'; c.beginPath(); c.arc(0, 0, 5 * (1 - k) + 2, 0, TAU); c.fill(); c.restore(); }
@@ -1843,7 +2360,7 @@ function draw() {
 }
 function banner() {
   const L = LEVELS[G.level];
-  if (G.phase === 'intro') { const n = enemiesLeft(); return [`Level ${G.level + 1}`, `${worldOf(G.level).name}: ${L.name} · ${n} enemy tank${n === 1 ? '' : 's'}${G.bonus && G.level % 4 === 0 && G.level ? ' · +1 life' : ''}`, tipOf(L)]; }
+  if (G.phase === 'intro') { const n = enemiesLeft(); return [`Level ${G.level + 1}`, `${worldOf(G.level).name}: ${nameOf(G.level)} · ${n} enemy tank${n === 1 ? '' : 's'}${G.bonus && G.level % 4 === 0 && G.level ? ' · +1 life' : ''}`, tipOf(L)]; }
   if (G.phase === 'clear') return ['Cleared!', G.level + 1 < levelCount() ? 'Next level coming up' : 'That was the last one'];
   if (G.phase === 'down') return [G.lives > 1 ? 'Tanks down' : 'Out of tanks', G.lives > 1 ? `${G.lives - 1} ${G.lives - 1 === 1 ? 'life' : 'lives'} left, try again` : ''];
   return null;
@@ -1955,7 +2472,7 @@ function renderLobby() {
       <div class="seg" role="group" aria-label="Player ${s + 1} controls">${opts.map(([k, l]) => `<button data-s="${s}" data-k="${k}" class="${S.type === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <p class="note">${note}</p></div>`;
   }).join('');
-  $('bLevels').textContent = `Level ${picked + 1}: ${LEVELS[picked].name}`;
+  $('bLevels').textContent = `Level ${picked + 1}: ${nameOf(picked)}`;
   $('theme').querySelectorAll('button').forEach(b => { const on = b.dataset.t === G.theme; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('ff').checked = G.ff; $('snd').checked = !G.muted; $('mus').checked = MUS.on;
   $('tMine').hidden = !slots.some(x => x.type === 'touch') || G.phase === 'title';
@@ -1976,7 +2493,7 @@ function renderOverlays() {
     const secs = Math.round((now() - G.startTime) / 1000);
     $('endTitle').textContent = p === 'win' ? `All ${levelCount()} levels cleared` : 'Game over';
     $('bRetry').hidden = p === 'win'; $('bAgain').classList.toggle('go', p === 'win'); $('bAgain').textContent = p === 'win' ? 'Play again' : 'Start from level 1';
-    $('endText').textContent = p === 'win' ? `${G.kills} enemy tanks in ${Math.floor(secs / 60)} min ${secs % 60} s.` : `You reached level ${G.level + 1}, ${LEVELS[G.level].name}, with ${G.kills} enemy tanks taken out.`;
+    $('endText').textContent = p === 'win' ? `${G.kills} enemy tanks in ${Math.floor(secs / 60)} min ${secs % 60} s.` : `You reached level ${G.level + 1}, ${nameOf(G.level)}, with ${G.kills} enemy tanks taken out.`;
   }
   $('tMine').hidden = !slots.some(x => x.type === 'touch') || p === 'title';
   cv.style.cursor = p === 'title' ? 'default' : 'none';
@@ -1991,7 +2508,7 @@ function hudTick() {
   if (txt === hudLast) return; hudLast = txt;
   const n = foes.length + more;
   $('hWorld').textContent = worldOf(G.level).name;
-  $('hLevel').textContent = `Level ${G.level + 1}`; $('hName').textContent = LEVELS[G.level].name;
+  $('hLevel').textContent = `Level ${G.level + 1}`; $('hName').textContent = nameOf(G.level);
   $('hLives').textContent = `${G.lives} ${G.lives === 1 ? 'life' : 'lives'}`;
   $('hEnemies').textContent = `${n} ${n === 1 ? 'enemy' : 'enemies'} left`;
   $('hFoes').innerHTML = foes.map(k => `<i style="background:${TYPES[k].body};border-color:${TYPES[k].trim || TYPES[k].dark}"></i>`).join('') + (more ? `<em>+${more} coming</em>` : '');
@@ -2005,26 +2522,32 @@ function hudTick() {
 
 /* ---------- Level picker ---------- */
 // Open: everything up to the furthest level reached, plus the first level of every world.
-const levelOpen = i => i < levelCount() && (i <= G.best || i % WORLD_LEN === 0);
+const levelOpen = i => i < levelCount() && (i <= G.best || i % (kitchen() ? 5 : WORLD_LEN) === 0);
 let picked = clamp(store.get('last', 0) | 0, 0, levelCount() - 1); if (!levelOpen(picked)) picked = 0;
-function pickLevel(i) { if (!LEVELS[i] || !levelOpen(i)) return; picked = i; $('bLevels').textContent = `Level ${i + 1}: ${LEVELS[i].name}`; if (G.phase === 'title' && G.level !== i) loadLevel(i); }
+function pickLevel(i) { if (!LEVELS[i] || !levelOpen(i)) return; picked = i; $('bLevels').textContent = `Level ${i + 1}: ${nameOf(i)}`; if (G.phase === 'title' && G.level !== i) loadLevel(i); }
 function drawThumb(cv2, i) {
   const k = 5, T = worldOf(i), c = cv2.getContext('2d'); cv2.width = COLS * k; cv2.height = ROWS * k;
   c.fillStyle = T.floor[0]; c.fillRect(0, 0, cv2.width, cv2.height);
   LEVELS[i].map.forEach((row, r) => [...row].forEach((ch, x) => {
-    const col = ch === '#' ? T.w[0] : ch === '=' ? '#dc9d3a' : ch === 'K' ? '#f27fa5' : ch === 'J' ? '#e8384f' : ch === '~' ? '#c9a5ef' : ch === 'V' ? '#5fa845' : ch === 'N' ? '#ffd84a' : ch === 'H' || ch === 'Y' ? '#33373d' : ch === 'x' ? (kitchen() ? '#f27fa5' : '#b98544') : ch === 'o' ? T.pit[2] : ch === 'i' ? (kitchen() ? '#ffdf6e' : '#9fd2ea') : BELT[ch] ? '#55585f' : ch === '|' || ch === ':' ? '#b8453c' : null;
+    const col = ch === '#' ? T.w[0] : ch === '=' ? '#dc9d3a' : ch === 'K' ? T.bite.top : ch === 'J' ? '#e8384f' : ch === '~' ? T.goo[1] : ch === 'V' ? '#5fa845' : ch === 'N' ? '#ffd84a' : ch === 'H' || ch === 'Y' ? '#33373d' : ch === 'x' ? T.bite ? T.bite.top : '#b98544' : ch === 'o' ? T.pit[2] : ch === 'i' ? T.slick ? T.slick[0] : '#9fd2ea' : BELT[ch] ? '#55585f' : ch === '|' || ch === ':' ? '#b8453c' : null;
     if (col) { c.fillStyle = col; c.fillRect(x * k, r * k, k, k); }
     const who = ch === 'P' ? PCOL[0].body : ch === 'Q' ? PCOL[1].body : LETTER[ch] ? TYPES[LETTER[ch]].body : null;
     if (who) { c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.arc((x + 0.5) * k, (r + 0.5) * k, 4.6, 0, TAU); c.fill(); c.fillStyle = who; c.beginPath(); c.arc((x + 0.5) * k, (r + 0.5) * k, 3.6, 0, TAU); c.fill(); }
   }));
   if (LEVELS[i].dark) { c.fillStyle = 'rgba(9,6,20,.45)'; c.fillRect(0, 0, cv2.width, cv2.height); }
 }
-function openLevels() {
-  $('worlds').innerHTML = worlds().map((w, n) => `<section><h3>${n + 1}. ${w.name}</h3><div class="lv">${LEVELS.slice(n * WORLD_LEN, (n + 1) * WORLD_LEN).map((L, j) => { const i = n * WORLD_LEN + j, ok = levelOpen(i); return `<button data-l="${i}" ${ok ? '' : 'disabled title="Locked"'} class="${i === picked ? 'on' : ''}"><canvas></canvas><span>${i + 1}. ${L.name}</span></button>`; }).join('')}</div></section>`).join('');
-  $('worlds').querySelectorAll('button').forEach(b => drawThumb(b.firstElementChild, +b.dataset.l));
-  $('levels').hidden = false; const on = $('worlds').querySelector('.on'); if (on) { on.focus(); on.scrollIntoView({ block: 'nearest' }); }
+let meal = 0;
+function openLevels() { meal = Math.min(MEALS.length - 1, (picked / MEAL_LEN) | 0); renderLevels(); $('levels').hidden = false; const on = $('worlds').querySelector('.lv .on'); if (on) { on.focus(); on.scrollIntoView({ block: 'nearest' }); } }
+function renderLevels() {
+  const card = i => { const ok = levelOpen(i); return `<button data-l="${i}" ${ok ? '' : 'disabled title="Locked"'} class="${i === picked ? 'on' : ''}"><canvas></canvas><span>${i + 1}. ${nameOf(i)}</span></button>`; };
+  const run = (a, n) => Array.from({ length: n }, (_, k) => card(a + k)).join('');
+  $('lvNote').textContent = `Finish a level to open the next one. The first level of each ${kitchen() ? 'row' : 'world'} is always open.`;
+  $('worlds').innerHTML = kitchen()
+    ? `<div class="seg meals" role="group" aria-label="Meal" style="--pc:var(--sand)">${MEALS.map((m, n) => `<button data-meal="${n}" class="${n === meal ? 'on' : ''}" aria-pressed="${n === meal}">${m.name} <small>${n * MEAL_LEN + 1} to ${(n + 1) * MEAL_LEN}</small></button>`).join('')}</div><div class="lv five">${run(meal * MEAL_LEN, MEAL_LEN)}</div>`
+    : WORLDS.map((w, n) => `<section><h3>${n + 1}. ${w.name}</h3><div class="lv">${run(n * WORLD_LEN, WORLD_LEN)}</div></section>`).join('');
+  $('worlds').querySelectorAll('button[data-l]').forEach(b => drawThumb(b.firstElementChild, +b.dataset.l));
 }
-// Theme: the classic toy look, or the same levels made of food. Chosen on the title screen and remembered.
+// Theme: the food game, or the classic toy look. Chosen on the title screen and remembered.
 function setTheme(t) {
   G.theme = t === 'kitchen' ? 'kitchen' : 'classic'; store.set('theme', G.theme);
   if (!levelOpen(picked)) { picked = 0; store.set('last', 0); }
@@ -2094,7 +2617,7 @@ $('bRetry').addEventListener('click', () => startGameAt(G.level));
 $('bLevels').addEventListener('click', () => { sfxClick(); openLevels(); });
 $('theme').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) { sfxClick(); setTheme(b.dataset.t); } });
 $('bLevelsClose').addEventListener('click', () => { $('levels').hidden = true; });
-$('worlds').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if (!b || b.disabled) return; pickLevel(+b.dataset.l); startGame(picked); });
+$('worlds').addEventListener('click', e => { const t = e.target.closest('button[data-meal]'); if (t) { sfxClick(); meal = +t.dataset.meal; renderLevels(); $('worlds').querySelector(`[data-meal="${meal}"]`).focus(); return; } const b = e.target.closest('button[data-l]'); if (!b || b.disabled) return; pickLevel(+b.dataset.l); startGame(picked); });
 const startGameAt = i => startGame(i);
 $('bEndTitle').addEventListener('click', toTitle);
 $('bResume').addEventListener('click', () => togglePause(false));
@@ -2732,5 +3255,5 @@ if (hot && hot.snapshot) hot.snapshot(() => ({ code: roomCode, level: G.level, l
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 
 // test hooks
-window.__tt = { rtcs, phoneAim, oneEuro, VIEW, R, P, CAM, onCamFix, camWanted, camLayout, loadAimCam, oneFile, pointAt, pointCenter, matFromEuler, matFromQuat, onOrient, enemiesLeft, floorAt, draw, advance, PERF, WORLDS, setTheme, levelCount, worldOf, LETTER, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
+window.__tt = { rtcs, phoneAim, oneEuro, VIEW, R, P, CAM, onCamFix, camWanted, camLayout, loadAimCam, oneFile, pointAt, pointCenter, matFromEuler, matFromQuat, onOrient, enemiesLeft, floorAt, draw, advance, PERF, WORLDS, MEALS, setTheme, levelCount, worldOf, LETTER, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
 }
