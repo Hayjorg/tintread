@@ -1127,7 +1127,7 @@ async function getRoom() {
 // Two free public brokers: one on the normal web port (works on most guest wifi), one as a spare.
 const BROKERS = window.TT_BROKERS || (window.TT_BROKER ? [{ url: window.TT_BROKER }] : [{ url: 'wss://public.cloud.shiftr.io', user: 'public', pass: 'public' }, { url: 'wss://broker.hivemq.com:8884/mqtt' }]);
 // Our own relay: a WebSocket room per code on Cloudflare's edge (Workers + Durable Objects, free plan). Much quicker than the public brokers.
-const ROOM_RELAY = window.TT_ROOM !== undefined ? window.TT_ROOM : '';
+const ROOM_RELAY = window.TT_ROOM !== undefined ? window.TT_ROOM : 'wss://tintread-relay.crux-hayjorg.workers.dev';
 function relay(onMsg, onState) {
   const cs = BROKERS.map(b => miniMqtt(b.url, onMsg, onState, b));
   if (ROOM_RELAY) cs.unshift(wsRoom(ROOM_RELAY, onMsg, onState));
