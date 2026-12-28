@@ -2,7 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache">
+<script>
+// GitHub Pages lets browsers keep this page for up to 10 minutes. If a newer build is out, load it now.
+window.TT_BUILD = '1798476591';
+(function () { if (!/^https:/.test(location.protocol)) return;
+  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => {
+    if (!v || !v.v || v.v === window.TT_BUILD) return;
+    const u = new URL(location.href); if (u.searchParams.get('b') === v.v) return;
+    u.searchParams.set('b', v.v); location.replace(u.toString());
+  }).catch(() => {}); })();
+</script>
 <title>Tin Tread</title>
 <meta name="claude:search" content="Tin Tread is an original top-down tin-toy tank game for one or two players on one screen. Players point to aim the turret, click or tap to fire shells that bounce off brick walls, drive with keys, a stick or a phone, and drop mines to blast crates and enemy tanks across twelve arenas. A couch co-op arena shooter in the style of classic toy tank games, with phone pointer controllers, gamepad support and synth sound.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -65,10 +76,12 @@ ol.steps li{margin:4px 0}
 .claudeonly{display:none}body.inclaude .claudeonly{display:block}body.inclaude .siteonly{display:none}
 #hNote{background:#5b2c14!important}
 /* phone controller */
-#remote{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;padding:10px;gap:10px;touch-action:none;user-select:none;-webkit-user-select:none;overflow:auto}
+#remote{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;background:var(--bg);display:flex;flex-direction:column;padding:10px 10px max(10px,env(safe-area-inset-bottom));gap:8px;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:auto}
 body.remote #top,body.remote #stage{display:none}
 .rhead{display:flex;align-items:center;gap:10px}
 .rhead b{font-family:Bungee,Impact,sans-serif;font-weight:400;color:var(--sand);font-size:18px;margin-right:auto}
+#rVer{font:400 11px Rubik,sans-serif;color:var(--muted);opacity:.6;margin-left:6px}
+.rhead b{white-space:nowrap}
 #rStat{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
 #rStat.good{color:#8fe3b0}
 #rStat.fx{animation:fx .4s}@keyframes fx{from{color:#ffd15a;transform:scale(1.05)}}
@@ -78,7 +91,7 @@ body.remote #top,body.remote #stage{display:none}
 #rSlots button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:#33241a;font-weight:700}
 #rSlots button.on[data-s="0"]{background:var(--teal);color:#120b05}
 #rSlots button.on[data-s="1"]{background:var(--orange);color:#120b05}
-#rPad{flex:1;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"bar bar" "aim aim" "hint hint" "stick mine" "stick fire";grid-template-rows:auto minmax(110px,1fr) auto minmax(64px,auto) minmax(120px,auto)}
+#rPad{flex:1;min-height:0;touch-action:none;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"bar bar" "aim aim" "hint hint" "stick mine" "stick fire";grid-template-rows:auto minmax(110px,1fr) auto minmax(64px,auto) minmax(120px,auto)}
 @media(orientation:landscape){#rPad{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"bar bar bar" "stick aim mine" "stick aim fire" "hint hint hint";grid-template-rows:auto minmax(60px,.6fr) minmax(90px,1fr) auto}}
 .rbar{grid-area:bar;display:flex;gap:8px;justify-content:space-between}
 .chip{min-height:44px;border-radius:22px;border:1px solid var(--line);background:#33241a;padding:0 16px;font-weight:700}
@@ -183,7 +196,7 @@ body.remote #top,body.remote #stage{display:none}
 </main>
 
 <section id="remote" hidden>
-  <div class="rhead"><b>Tin Tread controller</b><button class="tb" id="rBack">Back</button></div>
+  <div class="rhead"><b>Tin Tread controller <small id="rVer"></small></b><button class="tb" id="rBack">Back</button></div>
   <p id="rStat">Not connected</p>
   <div id="rJoin">
     <label for="rCode">Code shown on the TV</label>
@@ -206,6 +219,6 @@ body.remote #top,body.remote #stage{display:none}
 </section>
 <script src="qrcode.js"></script>
 <script src="peerjs.min.js"></script>
-<script src="game.js?v=1798475851"></script>
+<script src="game.js?v=1798476591"></script>
 </body>
 </html>

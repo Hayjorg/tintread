@@ -1344,6 +1344,7 @@ function startRemoteUI(resume) {
 }
 function markSlot() { for (const b of document.querySelectorAll('#rSlots button')) b.classList.toggle('on', +b.dataset.s === R.slot); document.documentElement.style.setProperty('--rc', PCOL[R.slot].body); }
 document.querySelectorAll('#rSlots button').forEach(b => b.addEventListener('click', () => { R.slot = +b.dataset.s; R.claimed = false; markSlot(); }));
+$('rVer').textContent = window.TT_BUILD && window.TT_BUILD !== 'BUILD' ? 'build ' + window.TT_BUILD.slice(-4) : '';
 $('rBack').addEventListener('click', () => { document.body.classList.remove('remote'); $('remote').hidden = true; clearInterval(R.timer); });
 $('rGo').addEventListener('click', () => { keepAwake(); connectRemote(); });
 let wake = null;
@@ -1502,7 +1503,7 @@ function onCamFix(f) {
   if (f.x == null) return;
   const fresh = now() - CAM.last > 600; CAM.fixes++; CAM.last = now();
   if (fresh) buzz([12, 30, 12]); // locked on
-  const raw = rawAt(now() - f.ms - 33); // the picture was taken a little before we finished reading it
+  const raw = rawAt(now() - (f.age || f.ms) - 33); // the picture was taken a little before we finished reading it
   if (!raw || now() - raw[0] > 300) { R.x = clamp(f.x, 0, 1); R.y = clamp(f.y, 0, 1); sendPad(false); return; } // no orientation data: use the fix as is
   const tx = f.x - raw[1], ty = f.y - raw[2];
   if (fresh) { CAM.ox = CAM.tx = tx; CAM.oy = CAM.ty = ty; } else { CAM.tx += (tx - CAM.tx) * 0.6; CAM.ty += (ty - CAM.ty) * 0.6; }
@@ -1515,7 +1516,7 @@ async function setCam(on) {
     if (!R.gyro) $('rGyro').click();
     P.axis = 'back'; P.centered = true; if (P.M) [P.h0, P.p0] = aimAngles(P.M, 'back');
     CAM.ox = CAM.oy = CAM.tx = CAM.ty = 0;
-    CAM.on = await AimCam.start(onCamFix, { layout: () => R.mk });
+    CAM.on = await AimCam.start(onCamFix, { layout: () => R.mk, v: TT_V });
     R.cam = true;
   } catch (e) { R.cam = false; $('rHint').textContent = 'The camera did not start. Allow camera access for this page, or keep using pointing.'; }
   markCam();

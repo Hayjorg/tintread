@@ -79,26 +79,35 @@
   }
 
   // Run on the phone: open the back camera and call onFix({ x, y, marks, ms }) for every picture read.
+  // Pictures are read in a background worker so the game controls never wait on the camera.
   async function start(onFix, opts = {}) {
     const w = opts.width || 800;
     const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
     const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.srcObject = stream; await video.play();
-    const cv = document.createElement('canvas'), ctx = cv.getContext('2d', { willReadFrequently: true });
-    const det = new g.AR.Detector({ dictionaryName: 'ARUCO_MIP_36h12' });
-    let stop = false;
-    const step = () => {
+    let stop = false, busy = false, worker = null;
+    const base = opts.base || '';
+    try { if (g.Worker && g.OffscreenCanvas && g.createImageBitmap) worker = new Worker(base + 'aimcam-worker.js?v=' + (opts.v || 1)); } catch (e) { worker = null; }
+    let det = null, cv = null, ctx = null;
+    if (worker) worker.onmessage = e => { busy = false; const d = e.data; d.age = performance.now() - d.t; if (!stop) onFix(d); };
+    else { det = new g.AR.Detector({ dictionaryName: 'ARUCO_MIP_36h12' }); cv = document.createElement('canvas'); ctx = cv.getContext('2d', { willReadFrequently: true }); }
+    const step = async () => {
       if (stop) return;
       const vw = video.videoWidth, vh = video.videoHeight;
-      if (vw) {
-        cv.width = w; cv.height = Math.round(w * vh / vw);
-        ctx.drawImage(video, 0, 0, cv.width, cv.height);
-        const t = performance.now(), r = locate(det, ctx.getImageData(0, 0, cv.width, cv.height), (opts.layout && opts.layout()) || LAYOUT);
-        onFix({ x: r.point ? r.point[0] : null, y: r.point ? r.point[1] : null, marks: r.marks, ms: performance.now() - t });
+      if (vw && !busy) {
+        const h = Math.round(w * vh / vw), L = (opts.layout && opts.layout()) || LAYOUT;
+        if (worker) {
+          busy = true;
+          try { const bmp = await createImageBitmap(video, { resizeWidth: w, resizeHeight: h, resizeQuality: 'low' }); worker.postMessage({ bmp, L, t: performance.now() }, [bmp]); } catch (e) { busy = false; }
+        } else {
+          cv.width = w; cv.height = h; ctx.drawImage(video, 0, 0, w, h);
+          const t = performance.now(), r = locate(det, ctx.getImageData(0, 0, w, h), L);
+          onFix({ x: r.point ? r.point[0] : null, y: r.point ? r.point[1] : null, marks: r.marks, ms: performance.now() - t });
+        }
       }
       if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(step); else requestAnimationFrame(step);
     };
     step();
-    return { stop() { stop = true; stream.getTracks().forEach(t => t.stop()); } };
+    return { worker: !!worker, stop() { stop = true; try { worker && worker.terminate(); } catch (e) {} stream.getTracks().forEach(t => t.stop()); } };
   }
 
   g.AimCam = { LAYOUT, layout, markRects, drawMarks, homography, apply, locate, start };
