@@ -1371,9 +1371,11 @@ function sendPad(force) {
   const ok = now() - R.lastTv < 2500;
   if (!R.since) R.since = now();
   const waitLong = !ok && now() - R.since > 6000;
-  const lag = R.rtt ? ` · ${Math.round(R.rtt / 2)} ms ${R.conn && R.conn.open ? 'direct' : 'relay'}` : '';
-  // why are we on the relay? show the direct link's state, and retry it when it stalls
-  const pc = R.conn && R.conn.peerConnection, ice = pc ? pc.iceConnectionState : (R.peer && R.peer.open ? 'starting' : 'no signal server');
+  // why are we on the relay? keep the direct link's last state, show it on the top line, and retry the link when it stalls
+  const pc = R.conn && R.conn.peerConnection;
+  if (pc) R.lastIce = pc.iceConnectionState; else if (!(R.peer && R.peer.open)) R.lastIce = R.peer && R.peer.destroyed ? 'closed' : 'no signal server';
+  const ice = R.lastIce || 'starting', direct2 = R.conn && R.conn.open;
+  const lag = R.rtt ? ` · ${Math.round(R.rtt / 2)} ms ${direct2 ? 'direct' : (R.mq && R.mq.fast ? 'fast relay' : 'relay') + ' (direct link: ' + ice + ')'}` : '';
   if (R.conn && !R.conn.open && now() - (R.connT || 0) > 9000 && R.peer && !R.peer.destroyed) { try { R.conn.close(); } catch (e) {} R.conn = null; if (R.peer.open && R.link) R.link(); R.connT = now(); }
   $('rHint').hidden = false;
   if (R.rtt && !(R.conn && R.conn.open) && !R.gyro) $('rHint').textContent = `On the backup relay (direct link: ${ice}). If a VPN is on, on this phone or the big screen, turn it off and reload; it blocks the quick direct link.`;
