@@ -18,6 +18,6 @@ const wait = (f, ms) => new Promise((ok, bad) => { const t0 = Date.now(); const 
     d.getElementById('rFire').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await wait(() => tv.__tt.G.shells.some(s => s.owner.slot === 1), 5000);
     say('PASS: phone paired as Player 2 and fired on the game screen (code ' + code + ')');
-  } catch (e) { say('FAIL: ' + e.message); }
+  } catch (e) { let n = ''; try { n = JSON.stringify({ tv: document.getElementById('tv').contentWindow.__tt.net(), phone: document.getElementById('ph').contentWindow.__tt.net(), stat: document.getElementById('ph').contentWindow.document.getElementById('rStat').textContent }); } catch (er) {} say('FAIL: ' + e.message + ' ' + n); }
 })();
 </script></body></html>
