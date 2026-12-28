@@ -320,6 +320,10 @@ function phoneAim(ph) {
   const t = now();
   if (ph.ax == null || t - (ph.tf || 0) > 4) { ph.tf = t; ph.ax = ph.fx(ph.x * W); ph.ay = ph.fy(ph.y * H); }
   let ax = ph.ax, ay = ph.ay;
+  // look a little ahead along the aim's motion to make up for network delay (pointing phones only, capped)
+  if (ph.gyro && ph.px != null) { const dt = Math.max(1, t - ph.pt); const vx = (ax - ph.px) / dt, vy = (ay - ph.py) / dt; ph.vx = (ph.vx || 0) * 0.7 + vx * 0.3; ph.vy = (ph.vy || 0) * 0.7 + vy * 0.3; }
+  if (t - (ph.pt || 0) > 4) { ph.px = ax; ph.py = ay; ph.pt = t; }
+  if (ph.gyro && ph.vx != null) { const ahead = Math.min(40, (ph.lag || 30) * 0.75); ax += clamp(ph.vx * ahead, -16, 16); ay += clamp(ph.vy * ahead, -16, 16); }
   if (ph.gyro && AIM_ASSIST) {
     let best = null, bd = 44;
     for (const e of G.tanks) if (e.side === 1 && e.alive) { const d = Math.hypot(e.x - ax, e.y - ay); if (d < bd) { bd = d; best = e; } }
@@ -1159,7 +1163,7 @@ const ROOM_RELAY = window.TT_ROOM !== undefined ? window.TT_ROOM : 'wss://tintre
 function relay(onMsg, onState) {
   const cs = BROKERS.map(b => miniMqtt(b.url, onMsg, onState, b));
   if (ROOM_RELAY) cs.unshift(wsRoom(ROOM_RELAY, onMsg, onState));
-  return { sub(t) { cs.forEach(c => c.sub(t)); }, pub(t, m) { cs.forEach(c => c.pub(t, m)); }, get up() { return cs.some(c => c.up); }, get fast() { return !!(ROOM_RELAY && cs[0].up); }, close() { cs.forEach(c => c.close()); } };
+  return { sub(t) { cs.forEach(c => c.sub(t)); }, pub(t, m) { if (ROOM_RELAY && cs[0].up) { cs[0].pub(t, m); return; } cs.forEach(c => c.pub(t, m)); }, get up() { return cs.some(c => c.up); }, get fast() { return !!(ROOM_RELAY && cs[0].up); }, close() { cs.forEach(c => c.close()); } };
 }
 function miniMqtt(url, onMsg, onState, auth) {
   let ws = null, up = false, stop = false, backoff = 1000, ping = null;
@@ -1300,7 +1304,7 @@ function onPadMsg(raw) {
     }
   }
   const p = fin(d.p, 0, 1e9, ph.p); if (p !== ph.p) { ph.p = p; togglePause(); }
-  ph.gyro = !!d.g; ph.cam = !!d.cm; ph.cl = !!d.cl; ph.last = now(); if (ph.cam) loadAimCam();
+  ph.gyro = !!d.g; ph.cam = !!d.cm; ph.cl = !!d.cl; ph.lag = fin(d.l, 0, 300, 30) || 30; ph.last = now(); if (ph.cam) loadAimCam();
   if (d.st === 1 && (G.phase === 'title' || G.phase === 'over' || G.phase === 'win')) startGame(+$('levelSel').value || 0);
 }
 function renderPhoneList() {
@@ -1403,7 +1407,7 @@ function sendPad(force) {
   const pk = [R.slot, R.claimed, R.x.toFixed(3), R.y.toFixed(3), R.mx.toFixed(2), R.my.toFixed(2), R.f, R.m, R.p, R.st].join();
   const quiet = !force && pk === R.lastPk && now() - R.lastSend < (direct ? 250 : 1000);
   if (!quiet) { R.lastPk = pk; R.lastSend = now(); }
-  if (!quiet) try { R.send({ k: 'pad', id: R.id, s: R.slot, c: R.claimed ? 0 : 1, x: +R.x.toFixed(4), y: +R.y.toFixed(4), mx: +R.mx.toFixed(3), my: +R.my.toFixed(3), f: R.f, m: R.m, p: R.p, st: R.st, g: R.gyro ? 1 : 0, cm: R.cam ? 1 : 0, cl: R.cam && now() - CAM.last < 600 ? 1 : 0 }); } catch (e) {}
+  if (!quiet) try { R.send({ k: 'pad', id: R.id, s: R.slot, c: R.claimed ? 0 : 1, x: +R.x.toFixed(4), y: +R.y.toFixed(4), mx: +R.mx.toFixed(3), my: +R.my.toFixed(3), f: R.f, m: R.m, p: R.p, st: R.st, g: R.gyro ? 1 : 0, l: R.rtt ? Math.round(R.rtt / 2) : 0, cm: R.cam ? 1 : 0, cl: R.cam && now() - CAM.last < 600 ? 1 : 0 }); } catch (e) {}
   const ok = now() - R.lastTv < 2500;
   if (!R.since) R.since = now();
   const waitLong = !ok && now() - R.since > 6000;
