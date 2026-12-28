@@ -12,9 +12,9 @@
   function dictionary() { if (!dict) dict = new g.AR.Dictionary('ARUCO_MIP_36h12'); return dict; }
   // availX/availY: room in game units beside and above the play area; marks go there when they fit
   function layout(W, H, availX = 0, availY = 0, cell = 15, border = 2) {
-    const cells = dictionary().markSize + 2 * border, room = Math.max(availX, availY);
+    const cells = dictionary().markSize + 2 * border + 1.3, room = Math.max(availX, availY);
     if (room < cells * cell && room >= cells * 10) cell = Math.floor(room / cells); // shrink a little to stay out of the play area
-    const s = dictionary().markSize * cell, b = border * cell, need = s + 2 * b;
+    const s = dictionary().markSize * cell, b = border * cell, need = s + 2 * b + 2 * Math.max(3, cell * 0.45) + 4;
     let xs, ys;
     if (availX >= need) { xs = [-s - b, W + b]; ys = [b, H - b - s]; }
     else if (availY >= need) { xs = [b, W - b - s]; ys = [-s - b, H + b]; }
@@ -24,16 +24,25 @@
   }
   const LAYOUT = { W: 880, H: 640, cell: 15, border: 2 };
   function markRects(L = LAYOUT) { return L.rects || layout(L.W, L.H, 0, 0, L.cell, L.border).rects; }
-  // draw the marks on a 2D canvas context in game coordinates
-  function drawMarks(ctx, L = LAYOUT) {
-    const d = dictionary(), n = d.markSize, inner = n - 2, c = L.cell;
+  // Draw the marks as small framed tin plates: a riveted metal frame, a cream face (the quiet zone the
+  // detector needs) and dark ink. alpha fades them in and out.
+  function drawMarks(ctx, L = LAYOUT, alpha = 1) {
+    if (alpha <= 0.01) return;
+    const d = dictionary(), n = d.markSize, inner = n - 2, c = L.cell, b = L.border * c, f = Math.max(3, c * 0.45);
+    ctx.save(); ctx.globalAlpha = alpha;
     for (const r of markRects(L)) {
-      const code = d.codeList[r.id];
-      const b = L.border * c; ctx.fillStyle = '#fff'; ctx.fillRect(r.x - b, r.y - b, r.s + 2 * b, r.s + 2 * b);
-      ctx.fillStyle = '#000'; ctx.fillRect(r.x, r.y, r.s, r.s);
-      ctx.fillStyle = '#fff';
+      const code = d.codeList[r.id], x0 = r.x - b - f, y0 = r.y - b - f, w = r.s + 2 * (b + f);
+      const rr = (x, y, w, h, k) => { ctx.beginPath(); ctx.moveTo(x + k, y); ctx.arcTo(x + w, y, x + w, y + h, k); ctx.arcTo(x + w, y + h, x, y + h, k); ctx.arcTo(x, y + h, x, y, k); ctx.arcTo(x, y, x + w, y, k); ctx.closePath(); };
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(x0 + 3, y0 + 4, w, w, f * 1.6); ctx.fill();                  // drop shadow
+      const gr = ctx.createLinearGradient(x0, y0, x0 + w, y0 + w); gr.addColorStop(0, '#c9b27a'); gr.addColorStop(1, '#7d6a3e');
+      ctx.fillStyle = gr; rr(x0, y0, w, w, f * 1.6); ctx.fill();                                           // brass frame
+      ctx.fillStyle = '#5c4c2a'; for (const [px, py] of [[x0 + f / 2, y0 + f / 2], [x0 + w - f / 2, y0 + f / 2], [x0 + w - f / 2, y0 + w - f / 2], [x0 + f / 2, y0 + w - f / 2]]) { ctx.beginPath(); ctx.arc(px, py, f * 0.28, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#f4ecd6'; rr(r.x - b, r.y - b, r.s + 2 * b, r.s + 2 * b, c * 0.5); ctx.fill();      // cream face
+      ctx.fillStyle = '#1b1d24'; ctx.fillRect(r.x, r.y, r.s, r.s);                                          // ink
+      ctx.fillStyle = '#f4ecd6';
       for (let y = 0; y < inner; y++) for (let x = 0; x < inner; x++) if (code[y * inner + x] === '1') ctx.fillRect(r.x + (x + 1) * c, r.y + (y + 1) * c, c, c);
     }
+    ctx.restore();
   }
   // solve a homography from >= 4 point pairs (least squares on the 8 unknowns)
   function homography(src, dst) {
@@ -63,7 +72,7 @@
       const sc = [[r.x, r.y], [r.x + r.s, r.y], [r.x + r.s, r.y + r.s], [r.x, r.y + r.s]];
       m.corners.forEach((c, i) => { src.push([c.x, c.y]); dst.push(sc[i]); });
     }
-    if (src.length < 8) return { marks: found.length, point: null }; // two marks or more for a steady fix
+    if (src.length < 12) return { marks: src.length / 4, point: null }; // three marks or more: two alone can tilt the fix
     const h = homography(src, dst); if (!h) return { marks: found.length, point: null };
     const [u, v] = apply(h, img.width / 2, img.height / 2);
     return { marks: src.length / 4, point: [u / L.W, v / L.H] };

@@ -312,11 +312,22 @@ function oneEuro(minCut = 1.2, beta = 0.02) {
   return v => { const t = now() / 1000; if (x == null) { x = v; t0 = t; return v; } const dt = Math.max(1e-3, t - t0); t0 = t;
     const d = (v - x) / dt; dx += a(1, dt) * (d - dx); x += a(minCut + beta * Math.abs(dx), dt) * (v - x); return x; };
 }
+// Phone aim on the big screen: smoothed every frame (not only when a message lands, so it glides between
+// relay updates), steady when the hand rests and quick when it swings. Pointing players get a light pull
+// toward an enemy right next to the crosshair.
 function phoneAim(ph) {
-  if (!ph.fx) { ph.fx = oneEuro(); ph.fy = oneEuro(); }
-  if (ph.ax == null || ph.stamp !== ph.last) { ph.stamp = ph.last; ph.ax = ph.fx(ph.x * W); ph.ay = ph.fy(ph.y * H); }
-  return [ph.ax, ph.ay];
+  if (!ph.fx) { ph.fx = oneEuro(0.9, 0.035); ph.fy = oneEuro(0.9, 0.035); }
+  const t = now();
+  if (ph.ax == null || t - (ph.tf || 0) > 4) { ph.tf = t; ph.ax = ph.fx(ph.x * W); ph.ay = ph.fy(ph.y * H); }
+  let ax = ph.ax, ay = ph.ay;
+  if (ph.gyro && AIM_ASSIST) {
+    let best = null, bd = 44;
+    for (const e of G.tanks) if (e.side === 1 && e.alive) { const d = Math.hypot(e.x - ax, e.y - ay); if (d < bd) { bd = d; best = e; } }
+    if (best) { const k = 0.35 * (1 - bd / 44); ax += (best.x - ax) * k; ay += (best.y - ay) * k; }
+  }
+  return [ax, ay];
 }
+const AIM_ASSIST = !/noassist/.test(location.search);
 function readInput(s, tk) {
   const S = slots[s], o = { mx: 0, my: 0, ax: tk.x + Math.cos(tk.ta) * 120, ay: tk.y + Math.sin(tk.ta) * 120, fire: false, mine: false, live: true };
   const take = (k, v) => { if (v !== seen[s][k]) { seen[s][k] = v; return true; } return false; };
@@ -772,7 +783,7 @@ function resize() {
 }
 // Camera aim: load the marker code only when a phone asks for it
 const TT_V = ((document.currentScript && document.currentScript.src) || '').split('v=')[1] || '1';
-let camLoad = null, camLay = null, camLayKey = '';
+let camLoad = null, camLay = null, camLayKey = '', camFade = 0;
 function loadAimCam() {
   if (camLoad) return camLoad;
   const add = src => new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = bad; document.head.appendChild(sc); });
@@ -828,6 +839,9 @@ function drawCross(s) {
   c.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(x + dx * 8, y + dy * 8); c.lineTo(x + dx * 19, y + dy * 19); } c.stroke();
   c.fillStyle = col; c.beginPath(); c.arc(x, y, 2.5, 0, TAU); c.fill();
   c.restore();
+  const ph = slots[s].type === 'phone' && phones.get(slots[s].phone);
+  if (ph && ph.cl) { const k = 15 + Math.sin(now() / 160) * 1.5; c.save(); c.strokeStyle = col; c.globalAlpha = 0.9; c.lineWidth = 2.5; c.setLineDash([]);
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { c.beginPath(); c.moveTo(x + sx * k, y + sy * (k - 6)); c.lineTo(x + sx * k, y + sy * k); c.lineTo(x + sx * (k - 6), y + sy * k); c.stroke(); } c.restore(); }
 }
 function draw() {
   if (G.dirty) bakeArena();
@@ -894,7 +908,8 @@ function draw() {
     c.restore();
   }
   // camera aim marks, for phones that aim with their camera (drawn beside the play area when there's room)
-  if (camWanted() && window.AimCam) { c.setTransform(VIEW.s, 0, 0, VIEW.s, VIEW.ox, VIEW.oy); AimCam.drawMarks(c, camLayout()); }
+  camFade += ((camWanted() ? 1 : 0) - camFade) * 0.08;
+  if (camFade > 0.01 && window.AimCam) { c.setTransform(VIEW.s, 0, 0, VIEW.s, VIEW.ox, VIEW.oy); AimCam.drawMarks(c, camLayout(), Math.min(1, camFade * 1.15)); }
   // touch stick (screen space)
   if (touch.stick != null) {
     c.setTransform(1, 0, 0, 1, 0, 0); const d = VIEW.dpr;
@@ -1285,7 +1300,7 @@ function onPadMsg(raw) {
     }
   }
   const p = fin(d.p, 0, 1e9, ph.p); if (p !== ph.p) { ph.p = p; togglePause(); }
-  ph.gyro = !!d.g; ph.cam = !!d.cm; ph.last = now(); if (ph.cam) loadAimCam();
+  ph.gyro = !!d.g; ph.cam = !!d.cm; ph.cl = !!d.cl; ph.last = now(); if (ph.cam) loadAimCam();
   if (d.st === 1 && (G.phase === 'title' || G.phase === 'over' || G.phase === 'win')) startGame(+$('levelSel').value || 0);
 }
 function renderPhoneList() {
@@ -1388,7 +1403,7 @@ function sendPad(force) {
   const pk = [R.slot, R.claimed, R.x.toFixed(3), R.y.toFixed(3), R.mx.toFixed(2), R.my.toFixed(2), R.f, R.m, R.p, R.st].join();
   const quiet = !force && pk === R.lastPk && now() - R.lastSend < (direct ? 250 : 1000);
   if (!quiet) { R.lastPk = pk; R.lastSend = now(); }
-  if (!quiet) try { R.send({ k: 'pad', id: R.id, s: R.slot, c: R.claimed ? 0 : 1, x: +R.x.toFixed(4), y: +R.y.toFixed(4), mx: +R.mx.toFixed(3), my: +R.my.toFixed(3), f: R.f, m: R.m, p: R.p, st: R.st, g: R.gyro ? 1 : 0, cm: R.cam ? 1 : 0 }); } catch (e) {}
+  if (!quiet) try { R.send({ k: 'pad', id: R.id, s: R.slot, c: R.claimed ? 0 : 1, x: +R.x.toFixed(4), y: +R.y.toFixed(4), mx: +R.mx.toFixed(3), my: +R.my.toFixed(3), f: R.f, m: R.m, p: R.p, st: R.st, g: R.gyro ? 1 : 0, cm: R.cam ? 1 : 0, cl: R.cam && now() - CAM.last < 600 ? 1 : 0 }); } catch (e) {}
   const ok = now() - R.lastTv < 2500;
   if (!R.since) R.since = now();
   const waitLong = !ok && now() - R.since > 6000;
@@ -1469,21 +1484,24 @@ function pointAt(M) {
   const dx = wrap180(h - P.h0) * (R.flipX ? -1 : 1), dy = (pt - P.p0) * (R.flipY ? -1 : 1);
   const rx = 0.5 + dx / (2 * P.fovX / k), ry = 0.5 - dy / (2 * P.fovY / k);
   CAM.hist.push([now(), rx, ry]); if (CAM.hist.length > 40) CAM.hist.shift();
+  if (R.cam) { CAM.ox += (CAM.tx - CAM.ox) * 0.25; CAM.oy += (CAM.ty - CAM.oy) * 0.25; }
   R.x = clamp(rx + (R.cam ? CAM.ox : 0), 0, 1);
   R.y = clamp(ry + (R.cam ? CAM.oy : 0), 0, 1);
   if (now() - (R.lastAny || 0) > 15) sendPad(false);
 }
 // Camera aim (beta): the phone camera finds four marks around the big screen and gets an exact fix 10-30 times
 // a second. Orientation fills the gaps at 60 a second, so the aim stays instant; each fix just corrects the offset.
-const CAM = { on: null, ox: 0, oy: 0, hist: [], fixes: 0, last: 0, ms: 0, marks: 0 };
+const CAM = { on: null, ox: 0, oy: 0, tx: 0, ty: 0, hist: [], fixes: 0, last: 0, ms: 0, marks: 0 };
 function rawAt(t) { let best = null; for (const e of CAM.hist) if (!best || Math.abs(e[0] - t) < Math.abs(best[0] - t)) best = e; return best; }
 function onCamFix(f) {
   CAM.ms = CAM.ms ? CAM.ms * 0.8 + f.ms * 0.2 : f.ms; CAM.marks = f.marks;
   if (f.x == null) return;
-  CAM.fixes++; CAM.last = now();
+  const fresh = now() - CAM.last > 600; CAM.fixes++; CAM.last = now();
+  if (fresh) buzz([12, 30, 12]); // locked on
   const raw = rawAt(now() - f.ms - 33); // the picture was taken a little before we finished reading it
   if (!raw || now() - raw[0] > 300) { R.x = clamp(f.x, 0, 1); R.y = clamp(f.y, 0, 1); sendPad(false); return; } // no orientation data: use the fix as is
-  CAM.ox += (f.x - raw[1] - CAM.ox) * 0.5; CAM.oy += (f.y - raw[2] - CAM.oy) * 0.5;
+  const tx = f.x - raw[1], ty = f.y - raw[2];
+  if (fresh) { CAM.ox = CAM.tx = tx; CAM.oy = CAM.ty = ty; } else { CAM.tx += (tx - CAM.tx) * 0.6; CAM.ty += (ty - CAM.ty) * 0.6; }
 }
 async function setCam(on) {
   if (!on) { R.cam = false; try { CAM.on && CAM.on.stop(); } catch (e) {} CAM.on = null; markCam(); return; }
@@ -1492,7 +1510,7 @@ async function setCam(on) {
     await loadAimCam();
     if (!R.gyro) $('rGyro').click();
     P.axis = 'back'; P.centered = true; if (P.M) [P.h0, P.p0] = aimAngles(P.M, 'back');
-    CAM.ox = CAM.oy = 0;
+    CAM.ox = CAM.oy = CAM.tx = CAM.ty = 0;
     CAM.on = await AimCam.start(onCamFix, { layout: () => R.mk });
     R.cam = true;
   } catch (e) { R.cam = false; $('rHint').textContent = 'The camera did not start. Allow camera access for this page, or keep using pointing.'; }
@@ -1561,5 +1579,5 @@ if (hot && hot.snapshot) hot.snapshot(() => ({ code: roomCode, level: G.level, l
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 
 // test hooks
-window.__tt = { VIEW, R, P, CAM, onCamFix, camWanted, camLayout, loadAimCam, pointAt, pointCenter, matFromEuler, matFromQuat, onOrient, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
+window.__tt = { phoneAim, oneEuro, VIEW, R, P, CAM, onCamFix, camWanted, camLayout, loadAimCam, pointAt, pointCenter, matFromEuler, matFromQuat, onOrient, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
 }
