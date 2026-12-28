@@ -1153,6 +1153,7 @@ function miniMqtt(url, onMsg, onState, auth) {
   };
 }
 const PEER_OPTS = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] } };
+const RELAY_GAP = +(location.search.match(/gap=(\d+)/) || [])[1] || 80;
 const NO_DIRECT = /relayonly/.test(location.search); // test switch: skip the direct link
 const topic = (code, k) => `tintread/v1/${code}/${k}`;
 
@@ -1318,12 +1319,13 @@ async function connectRemote() {
 function sendPad(force) {
   if (!R.send) return;
   // 60 updates a second on the direct link, 30 through the relay; presses go out at once
-  const direct = R.conn && R.conn.open, gap = direct ? 15 : 32;
+  // public relays slow down when flooded, so the relay gets fewer, change-only updates
+  const direct = R.conn && R.conn.open, gap = direct ? 15 : RELAY_GAP;
   if (!force && now() - (R.lastAny || 0) < gap) return;
   R.lastAny = now();
-  if (now() - (R.lastPing || 0) > 2000) { R.lastPing = now(); try { R.send({ k: 'ping', id: R.id, t: R.lastPing }); } catch (e) {} }
+  if (now() - (R.lastPing || 0) > (direct ? 2000 : 4000)) { R.lastPing = now(); try { R.send({ k: 'ping', id: R.id, t: R.lastPing }); } catch (e) {} }
   const pk = [R.slot, R.claimed, R.x.toFixed(3), R.y.toFixed(3), R.mx.toFixed(2), R.my.toFixed(2), R.f, R.m, R.p, R.st].join();
-  const quiet = !force && pk === R.lastPk && now() - R.lastSend < 250;
+  const quiet = !force && pk === R.lastPk && now() - R.lastSend < (direct ? 250 : 1000);
   if (!quiet) { R.lastPk = pk; R.lastSend = now(); }
   if (!quiet) try { R.send({ k: 'pad', id: R.id, s: R.slot, c: R.claimed ? 0 : 1, x: +R.x.toFixed(4), y: +R.y.toFixed(4), mx: +R.mx.toFixed(3), my: +R.my.toFixed(3), f: R.f, m: R.m, p: R.p, st: R.st, g: R.gyro ? 1 : 0 }); } catch (e) {}
   const ok = now() - R.lastTv < 2500;

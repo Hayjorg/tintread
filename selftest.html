@@ -4,7 +4,7 @@
 <body><iframe id="tv"></iframe><iframe id="ph"></iframe><iframe id="ph1"></iframe><div id="out">Running pairing test…</div>
 <script>
 // Opens the game and a phone controller side by side, pairs them through the live pairing server, and reports PASS or FAIL.
-const t = Date.now(); const relayOnly = /relayonly/.test(location.search) ? '&relayonly' : ''; document.getElementById('tv').src = './?t=' + t + relayOnly; document.getElementById('ph').src = './?t=' + t + relayOnly + '#remote'; const coop = /coop/.test(location.search); if (coop) document.getElementById('ph1').src = './?t=' + t + '1#remote'; else document.getElementById('ph1').remove();
+const t = Date.now(); const relayOnly = (/relayonly/.test(location.search) ? '&relayonly' : '') + ((location.search.match(/gap=\d+/) || [''])[0] ? '&' + location.search.match(/gap=\d+/)[0] : ''); document.getElementById('tv').src = './?t=' + t + relayOnly; document.getElementById('ph').src = './?t=' + t + relayOnly + '#remote'; const coop = /coop/.test(location.search); if (coop) document.getElementById('ph1').src = './?t=' + t + '1#remote'; else document.getElementById('ph1').remove();
 const out = document.getElementById('out'), say = t => { out.textContent = t; document.title = t; };
 const wait = (f, ms, every = 200) => new Promise((ok, bad) => { const t0 = Date.now(); const id = setInterval(() => { let v; try { v = f(); } catch (e) {} if (v) { clearInterval(id); ok(v); } else if (Date.now() - t0 > ms) { clearInterval(id); bad(new Error('timeout')); } }, every); });
 (async () => {
