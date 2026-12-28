@@ -1153,6 +1153,7 @@ function miniMqtt(url, onMsg, onState, auth) {
   };
 }
 const PEER_OPTS = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] } };
+const NO_DIRECT = /relayonly/.test(location.search); // test switch: skip the direct link
 const topic = (code, k) => `tintread/v1/${code}/${k}`;
 
 // Ways to pair: the Claude page's live room, or (when hosted on its own site) a PeerJS link.
@@ -1180,7 +1181,7 @@ async function initTV(code) {
     () => netState());
   mq.sub(topic(roomCode, 'pad'));
   netState();
-  if (!window.Peer) return;
+  if (!window.Peer || NO_DIRECT) return;
   try { if (peer) peer.destroy(); } catch (e) {}
   peer = new window.Peer('tintread-tv-' + roomCode.toLowerCase(), window.TT_PEER_OPTS || PEER_OPTS);
 
@@ -1292,7 +1293,7 @@ async function connectRemote() {
       if (R.mq) R.mq.close();
       R.mq = relay((t, m) => { if (t === topic(code, 'tv')) { try { onTv(JSON.parse(m)); } catch (e) {} } });
       R.mq.sub(topic(code, 'tv'));
-      if (window.Peer) {
+      if (window.Peer && !NO_DIRECT) {
         try { if (R.peer) R.peer.destroy(); } catch (e) {}
         R.peer = new window.Peer(window.TT_PEER_OPTS || PEER_OPTS);
         const link = () => {

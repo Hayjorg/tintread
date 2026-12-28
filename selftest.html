@@ -4,9 +4,9 @@
 <body><iframe id="tv"></iframe><iframe id="ph"></iframe><iframe id="ph1"></iframe><div id="out">Running pairing test…</div>
 <script>
 // Opens the game and a phone controller side by side, pairs them through the live pairing server, and reports PASS or FAIL.
-const t = Date.now(); document.getElementById('tv').src = './?t=' + t; document.getElementById('ph').src = './?t=' + t + '#remote'; const coop = /coop/.test(location.search); if (coop) document.getElementById('ph1').src = './?t=' + t + '1#remote'; else document.getElementById('ph1').remove();
+const t = Date.now(); const relayOnly = /relayonly/.test(location.search) ? '&relayonly' : ''; document.getElementById('tv').src = './?t=' + t + relayOnly; document.getElementById('ph').src = './?t=' + t + relayOnly + '#remote'; const coop = /coop/.test(location.search); if (coop) document.getElementById('ph1').src = './?t=' + t + '1#remote'; else document.getElementById('ph1').remove();
 const out = document.getElementById('out'), say = t => { out.textContent = t; document.title = t; };
-const wait = (f, ms) => new Promise((ok, bad) => { const t0 = Date.now(); const id = setInterval(() => { let v; try { v = f(); } catch (e) {} if (v) { clearInterval(id); ok(v); } else if (Date.now() - t0 > ms) { clearInterval(id); bad(new Error('timeout')); } }, 200); });
+const wait = (f, ms, every = 200) => new Promise((ok, bad) => { const t0 = Date.now(); const id = setInterval(() => { let v; try { v = f(); } catch (e) {} if (v) { clearInterval(id); ok(v); } else if (Date.now() - t0 > ms) { clearInterval(id); bad(new Error('timeout')); } }, every); });
 (async () => {
   try {
     const tv = document.getElementById('tv').contentWindow, ph = document.getElementById('ph').contentWindow;
@@ -29,7 +29,17 @@ const wait = (f, ms) => new Promise((ok, bad) => { const t0 = Date.now(); const 
       await wait(() => { tv.__tt.update(1 / 60); return [...tv.__tt.phones.values()].filter(p => p.f > 0).length >= 2; }, 8000);
       if (tv.__tt.G.tanks.filter(k => k.side === 0).length < 2) throw new Error('only one tank on screen'); }
     const route = ph.__tt.net().rConn ? 'direct link' : 'relay';
-    say('PASS: ' + (coop ? 'two phones paired as Players 1 and 2 and both' : 'phone paired as Player 2 and') + ' fired on the game screen over the ' + route + ' (code ' + code + ')');
+    // press-to-screen delay: 20 FIRE presses, timed from the phone page to the big screen receiving them
+    const lat = [];
+    for (let i = 0; i < 20; i++) {
+      const f0 = [...tv.__tt.phones.values()].reduce((a, p) => a + p.f, 0), t0 = Date.now();
+      d.getElementById('rFire').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      try { await wait(() => [...tv.__tt.phones.values()].reduce((a, p) => a + p.f, 0) > f0, 3000, 2); lat.push(Date.now() - t0); } catch (e) {}
+      await new Promise(r => setTimeout(r, 150));
+    }
+    lat.sort((a, b) => a - b);
+    const latTxt = lat.length ? ` delay median ${lat[lat.length >> 1]} ms, worst ${lat[lat.length - 1]} ms;` : '';
+    say('PASS: ' + (coop ? 'two phones paired as Players 1 and 2 and both' : 'phone paired as Player 2 and') + ' fired on the game screen over the ' + route + ';' + latTxt + ' code ' + code);
   } catch (e) { let n = ''; try { n = JSON.stringify({ tv: document.getElementById('tv').contentWindow.__tt.net(), phone: document.getElementById('ph').contentWindow.__tt.net(), stat: document.getElementById('ph').contentWindow.document.getElementById('rStat').textContent }); } catch (er) {} say('FAIL: ' + e.message + ' ' + n); }
 })();
 </script></body></html>
