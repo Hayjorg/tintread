@@ -1129,6 +1129,7 @@ const topic = (code, k) => `tintread/v1/${code}/${k}`;
 
 // Ways to pair: the Claude page's live room, or (when hosted on its own site) a PeerJS link.
 let peer = null, mq = null; const conns = new Set();
+function netState() { const ok = (mq && mq.up) || (peer && peer.open); $('pState').textContent = ok ? 'Ready for phones.' : 'Connecting to the pairing server…'; }
 function tvSend(obj) {
   if (sub) { try { sub.emit('tv', obj); } catch (e) {} }
   if (mq) mq.pub(topic(roomCode, 'tv'), JSON.stringify(obj));
@@ -1146,12 +1147,14 @@ async function initTV(code) {
   }
   if (mq) mq.close();
   mq = miniMqtt(BROKER, (t, m) => { if (t === topic(roomCode, 'pad')) { try { onPadMsg(JSON.parse(m)); } catch (e) {} } },
-    on => { $('pState').textContent = on ? 'Ready for phones.' : 'Reconnecting to the pairing server…'; });
+    () => netState());
   mq.sub(topic(roomCode, 'pad'));
+  netState();
   if (!window.Peer) return;
   try { if (peer) peer.destroy(); } catch (e) {}
   peer = new window.Peer('tintread-tv-' + roomCode.toLowerCase(), window.TT_PEER_OPTS || {});
 
+  peer.on('open', netState); peer.on('disconnected', netState);
   peer.on('connection', c => {
     conns.add(c);
     c.on('data', d => { if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return; } } onPadMsg(d); });

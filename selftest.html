@@ -11,7 +11,9 @@ const wait = (f, ms) => new Promise((ok, bad) => { const t0 = Date.now(); const 
   try {
     const tv = document.getElementById('tv').contentWindow, ph = document.getElementById('ph').contentWindow;
     await wait(() => tv.__tt && ph.__tt, 15000);
+    say('Waiting for the pairing server…');
     const code = await wait(() => { const t = tv.document.getElementById('pState').textContent; return /Ready/.test(t) && tv.document.getElementById('pCode').textContent; }, 20000);
+    say('Pairing with code ' + code + '…');
     const d = ph.document; d.getElementById('rCode').value = code; d.querySelector('#rSlots button[data-s="1"]').click(); d.getElementById('rGo').click();
     await wait(() => /Player 2 · connected/.test(d.getElementById('rStat').textContent), 20000);
     tv.__tt.slots; tv.document.getElementById('bStart').click();
