@@ -1126,9 +1126,12 @@ async function getRoom() {
    meet on a free public broker, which works through any network, even when a direct link can't. */
 // Two free public brokers: one on the normal web port (works on most guest wifi), one as a spare.
 const BROKERS = window.TT_BROKERS || (window.TT_BROKER ? [{ url: window.TT_BROKER }] : [{ url: 'wss://public.cloud.shiftr.io', user: 'public', pass: 'public' }, { url: 'wss://broker.hivemq.com:8884/mqtt' }]);
+// Our own relay: a WebSocket room per code on Cloudflare's edge (Workers + Durable Objects, free plan). Much quicker than the public brokers.
+const ROOM_RELAY = window.TT_ROOM !== undefined ? window.TT_ROOM : '';
 function relay(onMsg, onState) {
   const cs = BROKERS.map(b => miniMqtt(b.url, onMsg, onState, b));
-  return { sub(t) { cs.forEach(c => c.sub(t)); }, pub(t, m) { cs.forEach(c => c.pub(t, m)); }, get up() { return cs.some(c => c.up); }, close() { cs.forEach(c => c.close()); } };
+  if (ROOM_RELAY) cs.unshift(wsRoom(ROOM_RELAY, onMsg, onState));
+  return { sub(t) { cs.forEach(c => c.sub(t)); }, pub(t, m) { cs.forEach(c => c.pub(t, m)); }, get up() { return cs.some(c => c.up); }, get fast() { return !!(ROOM_RELAY && cs[0].up); }, close() { cs.forEach(c => c.close()); } };
 }
 function miniMqtt(url, onMsg, onState, auth) {
   let ws = null, up = false, stop = false, backoff = 1000, ping = null;
@@ -1165,6 +1168,25 @@ function miniMqtt(url, onMsg, onState, auth) {
     pub(t, m) { if (up) send(pkt(0x30, [...str(t), ...enc.encode(m)])); },
     get up() { return up; },
     close() { stop = true; clearInterval(ping); try { send(new Uint8Array([0xE0, 0])); ws && ws.close(); } catch (e) {} }
+  };
+}
+function wsRoom(base, onMsg, onState) {
+  let ws = null, up = false, stop = false, backoff = 500, code = '', ping = null;
+  const subs = new Set();
+  function open() {
+    if (!code || stop) return;
+    try { ws = new WebSocket(base + '/room/' + code); } catch (e) { retry(); return; }
+    ws.onopen = () => { up = true; backoff = 500; clearInterval(ping); ping = setInterval(() => { try { ws.send('ping'); } catch (e) {} }, 20000); onState && onState(true); };
+    ws.onmessage = e => { if (e.data === 'pong') return; try { const o = JSON.parse(e.data); if (subs.has(o.t)) onMsg(o.t, o.m); } catch (er) {} };
+    ws.onclose = () => { up = false; clearInterval(ping); onState && onState(false); retry(); };
+    ws.onerror = () => {};
+  }
+  function retry() { if (stop) return; setTimeout(open, backoff); backoff = Math.min(backoff * 2, 8000); }
+  return {
+    sub(t) { subs.add(t); const c = (t.split('/')[2] || '').toUpperCase(); if (c && c !== code) { code = c; if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} up = false; } open(); } },
+    pub(t, m) { if (up) { try { ws.send(JSON.stringify({ t, m })); } catch (e) {} } },
+    get up() { return up; },
+    close() { stop = true; clearInterval(ping); try { ws && ws.close(); } catch (e) {} }
   };
 }
 // Keep PeerJS's free TURN servers: they carry the direct link when a home router blocks phone-to-laptop traffic.
@@ -1338,7 +1360,7 @@ function sendPad(force) {
   if (!R.send) return;
   // 60 updates a second on the direct link, 30 through the relay; presses go out at once
   // public relays slow down when flooded, so the relay gets fewer, change-only updates
-  const direct = R.conn && R.conn.open, gap = direct ? 15 : RELAY_GAP;
+  const direct = R.conn && R.conn.open, gap = direct ? 15 : (R.mq && R.mq.fast && !/gap=/.test(location.search) ? 30 : RELAY_GAP);
   if (!force && now() - (R.lastAny || 0) < gap) return;
   R.lastAny = now();
   if (now() - (R.lastPing || 0) > (direct ? 2000 : 4000)) { R.lastPing = now(); try { R.send({ k: 'ping', id: R.id, t: R.lastPing }); } catch (e) {} }
@@ -1452,5 +1474,5 @@ if (hot && hot.snapshot) hot.snapshot(() => ({ code: roomCode, level: G.level, l
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 
 // test hooks
-window.__tt = { RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
+window.__tt = { RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
 }
