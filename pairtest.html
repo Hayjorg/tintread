@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tin Tread pairing test</title>
+<style>body{margin:0;font:16px system-ui;background:#21160e;color:#fbf0d8;display:grid;grid-template-columns:2fr 1fr;gap:8px;height:100vh}iframe{border:0;width:100%;height:100%}#out{position:fixed;left:8px;bottom:8px;background:#000;padding:8px 12px;border-radius:8px;font-weight:700}</style></head>
+<body><iframe id="tv" src="./"></iframe><iframe id="ph" src="./#remote"></iframe><div id="out">Running pairing test…</div>
+<script>
+// Opens the game and a phone controller side by side, pairs them through the live pairing server, and reports PASS or FAIL.
+const out = document.getElementById('out'), say = t => { out.textContent = t; document.title = t; };
+const wait = (f, ms) => new Promise((ok, bad) => { const t0 = Date.now(); const id = setInterval(() => { let v; try { v = f(); } catch (e) {} if (v) { clearInterval(id); ok(v); } else if (Date.now() - t0 > ms) { clearInterval(id); bad(new Error('timeout')); } }, 200); });
+(async () => {
+  try {
+    const tv = document.getElementById('tv').contentWindow, ph = document.getElementById('ph').contentWindow;
+    await wait(() => tv.__tt && ph.__tt, 15000);
+    const code = await wait(() => { const t = tv.document.getElementById('pState').textContent; return /Ready/.test(t) && tv.document.getElementById('pCode').textContent; }, 20000);
+    const d = ph.document; d.getElementById('rCode').value = code; d.querySelector('#rSlots button[data-s="1"]').click(); d.getElementById('rGo').click();
+    await wait(() => /Player 2 · connected/.test(d.getElementById('rStat').textContent), 20000);
+    tv.__tt.slots; tv.document.getElementById('bStart').click();
+    await wait(() => tv.__tt.G.phase === 'play', 10000);
+    d.getElementById('rFire').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await wait(() => tv.__tt.G.shells.some(s => s.owner.slot === 1), 5000);
+    say('PASS: phone paired as Player 2 and fired on the game screen (code ' + code + ')');
+  } catch (e) { say('FAIL: ' + e.message); }
+})();
+</script></body></html>
