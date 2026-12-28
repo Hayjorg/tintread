@@ -1,6 +1,6 @@
 # Tin Tread
 
-An original top-down tin-toy tank game for one or two players on one screen. Point to aim, press to fire, drive with a stick or keys, and drop mines. Shells bounce off brick walls.
+An original top-down tin-toy tank game for one or two players on one screen. Point to aim, press to fire, drive with a stick or keys, and drop mines. Shells bounce off walls. 30 levels in five worlds: Sandbox, Back garden, Ice rink, Toy factory and Lights out.
 
 Play: https://hayjorg.github.io/tintread/
 
@@ -9,6 +9,9 @@ Play: https://hayjorg.github.io/tintread/
 - Keyboard only (second player on one laptop): arrows drive, K/L turn the turret, Enter fires, right Shift drops a mine.
 - Gamepad: left stick drives, right stick moves the crosshair, RT/A fires, LT/B drops a mine.
 - Phone as a pointer: open the site on the phone, tap "Use this phone as a controller", enter the code from the big screen. Point the phone like a TV remote, or drag on the aim pad.
+
+## Adding a level
+Levels are text maps at the top of game.js; the comment there lists every letter (walls, crates, pits, ice, belts, doors, enemies). Each world has six levels. `npm test` checks every map and has a bot clear it.
 
 ## Files
 - index.html, game.js: the game (plain scripts, no build step).
@@ -19,7 +22,8 @@ Play: https://hayjorg.github.io/tintread/
 All art and sound are drawn and synthesized in code.
 
 ## Testing
-- `tests/smoke.mjs`: checks every level's layout, the game rules (bounces, shell vs shell, mine blasts, co-op), a simulated gamepad, an AI soak and a bot that must clear all 12 levels. Run `cd tests && npm install && npx playwright install chromium && npm test`.
+- `tests/smoke.mjs`: checks every level's layout, the game rules (bounces, shell vs shell, mine blasts, co-op), a simulated gamepad, an AI soak and a bot that must clear every level. Run `cd tests && npm install && npx playwright install chromium && npm test`.
+- `tests/phone-delay.mjs`: pairs a phone page with a big-screen page on this computer, no internet needed, and times the drive stick from thumb to screen (`npm run phone`).
 - `selftest.html` on the live site opens the game and a phone controller side by side, pairs them through the real pairing servers and shows PASS or FAIL.
 
 ## How phones pair

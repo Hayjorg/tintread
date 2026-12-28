@@ -21,12 +21,12 @@ R.levels = await p.evaluate(() => {
     if (L.map.length !== 16) bad.push('rows ' + L.map.length);
     L.map.forEach((r, j) => { if (r.length !== 22) bad.push(`row ${j} len ${r.length}`); });
     const all = L.map.join(''); if (!all.includes('P')) bad.push('no P'); if (!all.includes('Q')) bad.push('no Q');
-    if (!/[a-f]/.test(all)) bad.push('no enemy');
+    if (!/[a-hk]/.test(all)) bad.push('no enemy');
     // shell reachability (crates count as passable since mines clear them)
     const g = L.map.map(r => r.split('')); let sr, sc; g.forEach((r, y) => r.forEach((ch, x) => { if (ch === 'P') { sr = y; sc = x; } }));
     const seen = new Set([sr * 22 + sc]), q = [[sc, sr]];
-    while (q.length) { const [x, y] = q.shift(); for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx > 21 || ny > 15) continue; if (g[ny][nx] === '#' ) continue; const k = ny * 22 + nx; if (!seen.has(k)) { seen.add(k); q.push([nx, ny]); } } }
-    g.forEach((r, y) => r.forEach((ch, x) => { if (/[a-f]/.test(ch) && !seen.has(y * 22 + x)) bad.push(`enemy ${ch} at ${x},${y} unreachable`); }));
+    while (q.length) { const [x, y] = q.shift(); for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx > 21 || ny > 15) continue; if (g[ny][nx] === '#') continue; const k = ny * 22 + nx; if (!seen.has(k)) { seen.add(k); q.push([nx, ny]); } } }
+    g.forEach((r, y) => r.forEach((ch, x) => { if (/[a-hk]/.test(ch) && !seen.has(y * 22 + x)) bad.push(`enemy ${ch} at ${x},${y} unreachable`); }));
     out.push(bad.length ? `L${i + 1}: ${bad.join('; ')}` : `L${i + 1} ok`);
   });
   return out;
@@ -69,6 +69,25 @@ R.logic = await p.evaluate(() => {
   out.phoneBad = (() => { try { T.onPadMsg({ k: 'pad', id: 5 }); T.onPadMsg(null); T.onPadMsg({ k: 'pad', id: 'x', s: 0, x: 'abc', f: 'NaN' }); return 'ignored ok'; } catch (e) { return 'threw ' + e.message; } })();
   return out;
 });
+// later-world rules: ice, belts, doors, Bulwark, Lobber, boss, reinforcements, slow frames
+R.rules = await p.evaluate(() => {
+  const T = __tt, G = T.G, out = {}, run = (s, dt = 1 / 60) => { for (let t = 0; t < s - 1e-9; t += dt) T.update(dt); };
+  const at = n => T.LEVELS.findIndex(L => L.name === n), start = n => { T.slots[1].type = 'off'; T.loadLevel(at(n)); G.phase = 'play'; G.paused = false; G.freeze = 0; T.keys.clear(); return G.tanks.find(t => t.side === 0); };
+  const calm = () => G.tanks.forEach(t => { if (t.side) { t.cd = 1e9; t.t = { ...t.t, speed: 0, blind: 0, mines: 0 }; } });
+  let P = start('Thin ice'); calm(); P.x = 300; P.y = 360; T.keys.add('KeyD'); run(0.8); T.keys.clear(); const x0 = P.x; run(0.5); out.iceSlides = P.x - x0 > 15; const x1 = P.x; run(3); const x2 = P.x; run(0.5); out.iceStops = Math.abs(P.x - x2) < 1;
+  P = start('Conveyor belt'); calm(); P.x = 300; P.y = 100; run(1); out.beltCarries = Math.abs(P.x - 346) < 4;
+  P = start('Swing shift'); calm(); const d = G.doors.find(q => !q.late); out.doorStartsOpen = G.grid[d.r][d.c] === 0; P.x = d.c * 40 + 20; P.y = d.r * 40 + 20; run(4.5); out.doorWaitsForTank = G.grid[d.r][d.c] === 0; P.x = 60; P.y = 300; run(0.1); out.doorShuts = G.grid[d.r][d.c] === 4; run(4); out.doorReopens = G.grid[d.r][d.c] === 0;
+  P = start('Bulwark bay'); calm(); G.tanks.forEach(t => { if (t.side && t.kind !== 'bulwark') t.alive = false; }); const B = G.tanks.find(t => t.kind === 'bulwark'); const shoot = dx => { B.ta = Math.PI; G.shells.push({ x: B.x + dx, y: B.y, vx: -Math.sign(dx) * 300, vy: 0, b: 0, owner: P, age: 1, trail: [] }); P.shellsOut++; run(0.15); };
+  P.x = 60; P.y = B.y; B.x = 500; B.y = P.y = 340; shoot(-40); out.plateBlocks = B.alive; shoot(40); out.backHitWorks = !B.alive;
+  P = start('Snowball fight'); G.tanks.forEach(t => { if (t.side) t.cd = t.kind === 'lobber' ? 0 : 1e9; }); run(0.1); out.lobThrown = G.lobs.length > 0; P.x = 60; P.y = 600; run(1.2); out.lobDodged = P.alive;
+  P = start('The Overseer'); calm(); const O = G.tanks.find(t => t.kind === 'overseer'), hit = () => { G.shells.push({ x: O.x - 40, y: O.y, vx: 300, vy: 0, b: 0, owner: P, age: 1, trail: [] }); P.shellsOut++; run(0.4); };
+  O.x = 600; O.y = 420; hit(); hit(); out.bossTakesHits = O.alive && O.hp === 4; hit(); run(2.5); out.bossCallsHelp = G.tanks.filter(t => t.side === 1 && t.alive).length === 3; out.stillPlaying = G.phase === 'play';
+  P = start('Penguin parade'); out.wavesCounted = T.enemiesLeft() === 8; G.tanks.filter(t => t.side === 1)[0].alive = false; run(0.1); out.waveMarked = G.coming.length === 2; run(2.2); out.waveArrives = G.tanks.filter(t => t.side === 1 && t.alive).length === 3;
+  // a slow screen (20 frames a second) covers the same ground as a fast one
+  const drive = fps => { P = start('Warm-up'); calm(); P.x = 100; P.y = 60; P.a = 0; T.keys.add('KeyD'); for (let i = 0; i < fps * 2; i++) T.advance(1 / fps); T.keys.clear(); return P.x; };
+  const a = drive(20), b2 = drive(60), c2 = drive(144); out.sameSpeedAnyRefresh = Math.abs(a - b2) < 6 && Math.abs(c2 - b2) < 6;
+  T.keys.clear(); return out;
+});
 R.soak = await p.evaluate(() => {
   const T = __tt, G = T.G, res = [];
   T.slots[0].type = 'mouse'; T.slots[1].type = 'keys'; T.G.phase = 'play';
@@ -102,14 +121,14 @@ console.log('gamepad:', note, JSON.stringify(pad));
 const res = await p.evaluate(() => {
   const T = __tt, G = T.G, C = T.C, out = [];
   T.slots[0].type = 'mouse'; T.slots[1].type = 'off';
-  const solid = (x, y) => { const c = Math.floor(x / C), r = Math.floor(y / C); if (c < 0 || r < 0 || c >= 22 || r >= 16) return true; const v = G.grid[r][c]; return v === 1 || v === 2; };
+  const solid = (x, y) => { const c = Math.floor(x / C), r = Math.floor(y / C); if (c < 0 || r < 0 || c >= 22 || r >= 16) return true; const v = G.grid[r][c]; return v === 1 || v === 2 || v === 4; };
   const hitsEnemy = (pl, a) => { let x = pl.x + Math.cos(a) * 24, y = pl.y + Math.sin(a) * 24, vx = Math.cos(a), vy = Math.sin(a), bn = 1, d = 0; if (solid(x, y)) return false;
     while (d < 1400) { const nx = x + vx * 6, ny = y + vy * 6; if (solid(nx, ny)) { if (bn-- <= 0) return false; const hx = solid(nx, y), hy = solid(x, ny); if (!hx && !hy) { vx = -vx; vy = -vy; } else { if (hx) vx = -vx; if (hy) vy = -vy; } continue; }
       x = nx; y = ny; d += 6; for (const t of G.tanks) { if (!t.alive) continue; if ((t.x - x) ** 2 + (t.y - y) ** 2 < 18 * 18) { if (t === pl) { if (d > 40) return false; continue; } return t.side === 1; } } } return false; };
   for (let i = 0; i < T.LEVELS.length; i++) {
     T.loadLevel(i); G.phase = 'play'; G.paused = false; let t = 0, hops = 0, plan = 0;
     const pl = () => G.tanks.find(k => k.side === 0);
-    while (t < 180 && G.tanks.some(k => k.side === 1 && k.alive)) {
+    while (t < 240 && T.enemiesLeft() > 0) {
       const P = pl(); if (!P.alive) P.alive = true;
       plan -= 1 / 30;
       if (plan <= 0) { plan = 0.25; let found = null; for (let k = 0; k < 180; k++) { const a = k / 180 * Math.PI * 2; if (hitsEnemy(P, a)) { found = a; break; } }
@@ -118,7 +137,7 @@ const res = await p.evaluate(() => {
         if (Math.random() < 0.05) T.mouse.m++; }
       T.update(1 / 30); if (G.phase !== 'play') G.phase = 'play'; t += 1 / 30;
     }
-    out.push(`L${i + 1} ${G.tanks.some(k => k.side === 1 && k.alive) ? 'NOT CLEARED' : 'cleared'} in ${Math.round(t)}s (hops ${hops})`);
+    out.push(`L${i + 1} ${T.enemiesLeft() > 0 ? 'NOT CLEARED' : 'cleared'} in ${Math.round(t)}s (hops ${hops})`);
   }
   return out;
 });
@@ -126,6 +145,7 @@ R.bot = res;
 const bad = [];
 R.levels.forEach(l => { if (!/ok$/.test(l)) bad.push(l); });
 for (const [k, v] of Object.entries(R.logic)) if (v === false || (k === 'clearPhase' && v !== 'clear') || (k === 'oneDown' && v !== 'play') || (k === 'bothDown' && v !== 'down')) bad.push('logic ' + k);
+for (const [k, v] of Object.entries(R.rules)) if (!v) bad.push('rule ' + k);
 if (pad.moved < 20 || pad.shells < 1 || pad.mines < 1) bad.push('gamepad ' + JSON.stringify(pad));
 res.forEach(l => { if (/NOT/.test(l)) bad.push(l); });
 if (errs.length) bad.push('page errors: ' + errs.join('; '));

@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 // GitHub Pages lets browsers keep this page for up to 10 minutes. If a newer build is out, load it now.
-window.TT_BUILD = '1798477293';
+window.TT_BUILD = '1798478462';
 (function () { if (!/^https:/.test(location.protocol)) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => {
     if (!v || !v.v || v.v === window.TT_BUILD) return;
@@ -15,7 +15,7 @@ window.TT_BUILD = '1798477293';
   }).catch(() => {}); })();
 </script>
 <title>Tin Tread</title>
-<meta name="claude:search" content="Tin Tread is an original top-down tin-toy tank game for one or two players on one screen. Players point to aim the turret, click or tap to fire shells that bounce off brick walls, drive with keys, a stick or a phone, and drop mines to blast crates and enemy tanks across twelve arenas. A couch co-op arena shooter in the style of classic toy tank games, with phone pointer controllers, gamepad support and synth sound.">
+<meta name="claude:search" content="Tin Tread is an original top-down tin-toy tank game for one or two players on one screen. Players point to aim the turret, click or tap to fire shells that bounce off brick walls, drive with keys, a stick or a phone, and drop mines to blast crates and enemy tanks across thirty arenas in five worlds, with ice, conveyor belts, timed doors and lights-out levels. A couch co-op arena shooter in the style of classic toy tank games, with phone pointer controllers, gamepad support and synth sound.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -32,8 +32,38 @@ claude-header{display:flex;align-items:center;gap:6px;width:100%}
 .tb:hover,.tb:focus-visible{background:#33241a;color:var(--ink)}
 #stage{position:relative;flex:1;overflow:hidden;touch-action:none}
 #cv{position:absolute;inset:0;display:block;touch-action:none}
-#hud{position:absolute;left:0;right:0;top:6px;display:flex;justify-content:center;gap:10px;pointer-events:none;flex-wrap:wrap;padding:0 8px}
-#hud span{background:rgba(26,17,10,.8);border:1px solid #4a3626;border-radius:999px;padding:2px 12px;font-size:14px;font-weight:500}
+#hud{position:absolute;inset:0;pointer-events:none;color:var(--ink);font-size:14px;font-weight:500}
+#hud>div{position:absolute;display:flex;align-items:center;gap:10px;top:0;height:38px;white-space:nowrap}
+#hudL{left:10px}#hudR{right:10px;flex-direction:row-reverse}
+#hWorld{color:var(--muted)}#hLevel{font-weight:700}
+#hFoes{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#hFoes i{width:14px;height:12px;border-radius:3px;border:2px solid;display:block}
+#hFoes em{font-style:normal;font-size:12px;color:var(--muted)}
+.pl{display:flex;align-items:center;gap:8px;border-radius:10px;padding:3px 10px;background:rgba(0,0,0,.3);border-left:4px solid var(--pc)}
+.pl.out{opacity:.5}
+.pips{display:flex;gap:3px}.pips i{width:6px;height:12px;border-radius:3px 3px 1px 1px;background:rgba(255,255,255,.16)}.pips i.on{background:var(--sand)}
+.pips.mines i{width:10px;height:10px;border-radius:50%}.pips.mines i.on{background:#ff6b4a}
+#stage:not(.wide) #hWorld,#stage:not(.wide) #hEnemies{display:none}
+@media(max-width:700px){#stage:not(.wide) #hName,#stage:not(.wide) .pips{display:none}}
+#stage.wide #hud>div{top:50%;height:auto;transform:translateY(-50%);width:var(--gutter);flex-direction:column;align-items:center;text-align:center;white-space:normal;padding:0 10px;gap:8px;font-size:15px}
+#stage.wide #hudL{left:0}#stage.wide #hudR{right:0}
+#stage.wide #hLevel{font:400 24px/1.1 Bungee,Impact,sans-serif;color:var(--sand)}
+#stage.wide #hLives{font-size:18px;font-weight:700}
+#stage.wide #hFoes{justify-content:center;max-width:130px}#stage.wide #hFoes em{width:100%}
+#stage.wide #hFoes i{width:20px;height:17px;border-radius:5px}
+#stage.wide .pl{flex-direction:column;margin-top:14px;padding:10px 14px;border-left:0;border-top:4px solid var(--pc)}
+#stage.wide .pips i{width:9px;height:18px}#stage.wide .pips.mines i{width:14px;height:14px}
+#hNote{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:#5b2c14;border-radius:999px;padding:3px 14px}
+#fps{position:absolute;right:8px;bottom:6px;font-size:12px;color:var(--muted);pointer-events:none}
+.card.big{width:min(1060px,100%);max-height:100%;overflow:auto}
+#worlds section{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;align-items:center;margin-top:7px}
+#worlds h3{margin:0;font-size:16px;color:var(--sand)}
+.lv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.lv button{display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:10px;border:2px solid transparent;background:#271b12;cursor:pointer;font-size:13px;line-height:1.2;text-align:left}
+.lv button:hover:enabled,.lv button:focus-visible{border-color:var(--sand);outline:0}.lv button.on{border-color:var(--brick)}
+.lv button:disabled{opacity:.45;cursor:default}.lv canvas{width:100%;height:auto;max-height:clamp(48px,8.6vh,96px);object-fit:contain;border-radius:6px;display:block}
+.lv span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+@media(max-width:760px){#worlds section{grid-template-columns:1fr;gap:6px}.lv{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ov{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(20,13,8,.55);overflow:auto}
 .ov[hidden],[hidden]{display:none!important}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(760px,100%);box-shadow:0 20px 60px rgba(0,0,0,.45)}
@@ -48,13 +78,12 @@ h2{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:30px;line-heig
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:#33241a;padding:0 12px;cursor:pointer;font-size:15px}
 .seg button.on{background:var(--pc);border-color:var(--pc);color:#170f08;font-weight:700}
-.seg button:focus-visible,.btn:focus-visible,select:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+.seg button:focus-visible,.btn:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
 .note{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
 .btn{min-height:46px;border-radius:12px;border:0;padding:0 20px;font-weight:700;font-size:17px;cursor:pointer;background:#3b2a1d}
 .btn.go{background:var(--brick);color:#fff}
 .btn.go:hover{background:#d8724d}
-select{min-height:46px;border-radius:12px;background:#33241a;border:1px solid var(--line);color:var(--ink);font:inherit;font-size:16px;padding:0 10px}
 label.tog{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--muted);cursor:pointer}
 label.tog input{width:20px;height:20px;accent-color:var(--brick)}
 details{margin-top:14px;color:var(--muted);font-size:15px}
@@ -74,9 +103,8 @@ ol.steps li{margin:4px 0}
 .addr{font:500 20px/1.3 Rubik,system-ui,sans-serif;color:var(--ink);background:#1a110a;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0 12px;overflow-wrap:anywhere;user-select:all}
 #pList{margin:8px 0 0;padding-left:20px}
 .claudeonly{display:none}body.inclaude .claudeonly{display:block}body.inclaude .siteonly{display:none}
-#hNote{background:#5b2c14!important}
 /* phone controller */
-#remote{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;background:var(--bg);display:flex;flex-direction:column;padding:10px 10px max(10px,env(safe-area-inset-bottom));gap:8px;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:auto}
+#remote{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;background:var(--bg);display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:8px;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:auto}
 body.remote #top,body.remote #stage{display:none}
 .rhead{display:flex;align-items:center;gap:10px}
 .rhead b{font-family:Bungee,Impact,sans-serif;font-weight:400;color:var(--sand);font-size:18px;margin-right:auto}
@@ -92,7 +120,7 @@ body.remote #top,body.remote #stage{display:none}
 #rSlots button.on[data-s="0"]{background:var(--teal);color:#120b05}
 #rSlots button.on[data-s="1"]{background:var(--orange);color:#120b05}
 #rPad{flex:1;min-height:0;touch-action:none;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"bar bar" "aim aim" "hint hint" "stick mine" "stick fire";grid-template-rows:auto minmax(110px,1fr) auto minmax(64px,auto) minmax(120px,auto)}
-@media(orientation:landscape){#rPad{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"bar bar bar" "stick aim mine" "stick aim fire" "hint hint hint";grid-template-rows:auto minmax(60px,.6fr) minmax(90px,1fr) auto}}
+@media(orientation:landscape){#remote{gap:6px}#rPad{gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"bar bar bar" "stick aim mine" "stick aim fire" "hint hint hint";grid-template-rows:auto minmax(60px,.6fr) minmax(90px,1fr) auto}}
 .rbar{grid-area:bar;display:flex;gap:8px;justify-content:space-between}
 .chip{min-height:44px;border-radius:22px;border:1px solid var(--line);background:#33241a;padding:0 16px;font-weight:700}
 .chip.on{background:var(--rc);color:#120b05;border-color:transparent}
@@ -104,6 +132,7 @@ body.remote #top,body.remote #stage{display:none}
 #rMenu label{font-size:15px}
 #rMenu input[type=range]{flex:1}
 #aimPad{grid-area:aim;position:relative;border-radius:16px;background:#2b1e14;border:1px dashed #6b513b;display:grid;place-items:center;color:var(--muted);font-size:14px;text-align:center;padding:10px;touch-action:none}
+#aimTip{align-self:start}
 #rDot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--rc);box-shadow:0 0 0 3px rgba(0,0,0,.4)}
 .ropts{grid-area:opt;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ropts button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#33241a;padding:0 12px}
@@ -126,7 +155,12 @@ body.remote #top,body.remote #stage{display:none}
 <header id="top"><claude-header><b class="brand">Tin Tread</b><button class="tb" id="bPause">Pause</button><button class="tb" id="bPhones">Phone setup</button><button class="tb" id="bFull">Full screen</button><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></claude-header></header>
 <main id="stage">
   <canvas id="cv" aria-label="Tank arena"></canvas>
-  <div id="hud" hidden><span id="hLevel">Level 1</span><span id="hLives">4 lives</span><span id="hEnemies">1 enemy left</span><span id="hNote" hidden></span></div>
+  <div id="hud" hidden>
+    <div id="hudL"><span id="hWorld"></span><span id="hLevel">Level 1</span><span id="hName"></span><span id="hP1" class="pl" style="--pc:var(--teal)"></span></div>
+    <div id="hudR"><span id="hLives">4 lives</span><span id="hEnemies"></span><span id="hFoes"></span><span id="hP2" class="pl" style="--pc:var(--orange)" hidden></span></div>
+    <span id="hNote" hidden></span>
+  </div>
+  <div id="fps" hidden></div>
   <button id="tMine" hidden>MINE</button>
 
   <section class="ov" id="menu">
@@ -136,7 +170,7 @@ body.remote #top,body.remote #stage{display:none}
       <div class="slots" id="slots"></div>
       <div class="row">
         <button class="btn go" id="bStart">Start</button>
-        <select id="levelSel" aria-label="Starting level"></select>
+        <button class="btn" id="bLevels">Choose level</button>
         <label class="tog"><input type="checkbox" id="mus"> Music</label>
         <label class="tog"><input type="checkbox" id="snd"> Sound</label>
         <label class="tog"><input type="checkbox" id="ff"> Friendly fire</label>
@@ -151,9 +185,12 @@ body.remote #top,body.remote #stage{display:none}
           <li><span class="sw" style="background:#8f62c4"></span><b>Ricochet</b>: plans bank shots</li>
           <li><span class="sw" style="background:#d6336c"></span><b>Comet</b>: very fast shells</li>
           <li><span class="sw" style="background:#ece1bd"></span><b>Sapper</b>: lays mines</li>
-          <li><span class="sw" style="background:#2d2c36"></span><b>Warden</b>: fast, triple shots</li>
+          <li><span class="sw" style="background:#2d2c36"></span><b>Warden</b>: fast, quick shots</li>
+          <li><span class="sw" style="background:#7b4b2e"></span><b>Lobber</b>: throws over walls, leave the red circle</li>
+          <li><span class="sw" style="background:#6b7f86"></span><b>Bulwark</b>: armor in front, hit its side or back</li>
+          <li><span class="sw" style="background:#3f4757"></span><b>Overseer</b>: boss, takes many hits</li>
         </ul>
-        <p>Keys: WASD or arrows drive, Space, Shift or E drops a mine, P pauses, M mutes sound, N turns music on or off. Gamepad: left stick drives, right stick moves the crosshair, RT or A fires, LT or B drops a mine, Start pauses.</p>
+        <p>Keys: WASD or arrows drive, Space, Shift or E drops a mine, P pauses, M mutes sound, N turns music on or off, F shows the frame rate. Gamepad: left stick drives, right stick moves the crosshair, RT or A fires, LT or B drops a mine, Start pauses.</p>
       </details>
     </div>
   </section>
@@ -166,7 +203,14 @@ body.remote #top,body.remote #stage{display:none}
 
   <section class="ov" id="end" hidden>
     <div class="card small"><h2 id="endTitle">Game over</h2><p id="endText" class="lede"></p>
-      <div class="row" style="justify-content:center"><button class="btn go" id="bAgain">Play again</button><button class="btn" id="bRetry">Retry this level</button><button class="btn" id="bEndTitle">Title screen</button></div>
+      <div class="row" style="justify-content:center"><button class="btn go" id="bRetry">Retry this level</button><button class="btn" id="bAgain">Play again</button><button class="btn" id="bEndTitle">Title screen</button></div>
+    </div>
+  </section>
+
+  <section class="ov" id="levels" hidden>
+    <div class="card big"><div class="row" style="margin:0;justify-content:space-between"><h2 style="margin:0">Choose a level</h2><button class="btn" id="bLevelsClose">Back</button></div>
+      <p class="note" style="margin:4px 0 0">Finish a level to open the next one. The first level of each world is always open.</p>
+      <div id="worlds"></div>
     </div>
   </section>
 
@@ -206,7 +250,7 @@ body.remote #top,body.remote #stage{display:none}
   </div>
   <div id="rPad" hidden>
     <div class="rbar"><button id="rGyro" class="chip">Point with phone: off</button><button id="rMenuB" class="chip" aria-label="More settings" aria-expanded="false">Settings</button></div>
-    <div id="aimPad">Drag here to aim, like a trackpad<div id="rDot"></div><button id="rCenter" class="chip">Center</button></div>
+    <div id="aimPad"><span id="aimTip">Drag here to aim, like a trackpad</span><div id="rDot"></div><button id="rCenter" class="chip">Center</button></div>
     <p id="rHint">Tap Point with phone to aim by moving the phone.</p>
     <div id="rStick" aria-label="Drive stick"><div id="rKnob"></div></div>
     <button id="rMine">MINE</button>
@@ -219,6 +263,6 @@ body.remote #top,body.remote #stage{display:none}
 </section>
 <script src="qrcode.js"></script>
 <script src="peerjs.min.js"></script>
-<script src="game.js?v=1798477293"></script>
+<script src="game.js?v=1798478462"></script>
 </body>
 </html>
