@@ -9,7 +9,7 @@
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const DEFAULTS = {
     brokers: [{ url: 'wss://public.cloud.shiftr.io', user: 'public', pass: 'public' }, { url: 'wss://broker.hivemq.com:8884/mqtt' }],
-    peer: { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] } },
+    peer: { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:us-0.turn.peerjs.com:3478', 'turn:eu-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }] } },
     prefix: 'phonepad/v1/', directHz: 60, relayGapMs: 80
   };
 

@@ -1167,7 +1167,9 @@ function miniMqtt(url, onMsg, onState, auth) {
     close() { stop = true; clearInterval(ping); try { send(new Uint8Array([0xE0, 0])); ws && ws.close(); } catch (e) {} }
   };
 }
-const PEER_OPTS = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] } };
+// Keep PeerJS's free TURN servers: they carry the direct link when a home router blocks phone-to-laptop traffic.
+const PEER_OPTS = { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+  { urls: ['turn:us-0.turn.peerjs.com:3478', 'turn:eu-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }], sdpSemantics: 'unified-plan' } };
 const RELAY_GAP = +(location.search.match(/gap=(\d+)/) || [])[1] || 80;
 const NO_DIRECT = /relayonly/.test(location.search); // test switch: skip the direct link
 const topic = (code, k) => `tintread/v1/${code}/${k}`;
@@ -1318,11 +1320,11 @@ async function connectRemote() {
         R.peer = new window.Peer(window.TT_PEER_OPTS || PEER_OPTS);
         const link = () => {
           if (!R.peer || R.peer.destroyed) return;
-          R.conn = R.peer.connect('tintread-tv-' + code.toLowerCase(), { reliable: false, serialization: 'json' });
+          R.conn = R.peer.connect('tintread-tv-' + code.toLowerCase(), { reliable: false, serialization: 'json' }); R.connT = now();
           R.conn.on('data', onTv);
           R.conn.on('close', () => setTimeout(link, 3000));
         };
-        R.peer.on('open', link);
+        R.link = link; R.peer.on('open', link);
         R.peer.on('error', () => {});
       }
       R.send = o => { if (R.conn && R.conn.open) R.conn.send(o); else if (R.mq) R.mq.pub(topic(code, 'pad'), JSON.stringify(o)); };
@@ -1348,7 +1350,11 @@ function sendPad(force) {
   if (!R.since) R.since = now();
   const waitLong = !ok && now() - R.since > 6000;
   const lag = R.rtt ? ` · ${Math.round(R.rtt / 2)} ms ${R.conn && R.conn.open ? 'direct' : 'relay'}` : '';
-  $('rHint').hidden = false; if (R.rtt && !(R.conn && R.conn.open) && !R.gyro) $('rHint').textContent = 'Using the backup relay. For the quickest controls, put this phone on the same wifi as the big screen.';
+  // why are we on the relay? show the direct link's state, and retry it when it stalls
+  const pc = R.conn && R.conn.peerConnection, ice = pc ? pc.iceConnectionState : (R.peer && R.peer.open ? 'starting' : 'no signal server');
+  if (R.conn && !R.conn.open && now() - (R.connT || 0) > 9000 && R.peer && !R.peer.destroyed) { try { R.conn.close(); } catch (e) {} R.conn = null; if (R.peer.open && R.link) R.link(); R.connT = now(); }
+  $('rHint').hidden = false;
+  if (R.rtt && !(R.conn && R.conn.open) && !R.gyro) $('rHint').textContent = `On the backup relay (direct link: ${ice}). If a VPN is on, on this phone or the big screen, turn it off and reload; it blocks the quick direct link.`;
   $('rStat').textContent = ok ? (R.claimed ? `Player ${R.slot + 1} · connected to code ${R.code}${lag}` : 'Connected, joining…') : waitLong ? `Can't find code ${R.code}. Open ${INSIDE_CLAUDE ? 'hayjorg.github.io/tintread' : 'this same site'} on the big screen and check the code there.` : `Looking for the big screen with code ${R.code}…`;
   if (ok) R.since = now();
   $('rStat').classList.toggle('good', ok && R.claimed);
