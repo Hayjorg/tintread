@@ -1224,6 +1224,39 @@ function wsRoom(base, onMsg, onState) {
 // Keep PeerJS's free TURN servers: they carry the direct link when a home router blocks phone-to-laptop traffic.
 const PEER_OPTS = { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
   { urls: ['turn:us-0.turn.peerjs.com:3478', 'turn:eu-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }], sdpSemantics: 'unified-plan' } };
+// Our own direct link: WebRTC set up through our relay, so it works even when PeerJS's signal server can't be reached.
+const RTC_CFG = (window.TT_PEER_OPTS && window.TT_PEER_OPTS.config) || PEER_OPTS.config;
+const gatherDone = (pc, ms) => new Promise(r => { if (pc.iceGatheringState === 'complete') return r(); const t = setTimeout(r, ms); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); });
+const SIG_PART = 900; // our relay takes small messages, so SDP goes in parts
+function sigParts(base, sdp) { const n = Math.ceil(sdp.length / SIG_PART); return Array.from({ length: n }, (_, i) => Object.assign({ n: i, of: n, sdp: sdp.slice(i * SIG_PART, (i + 1) * SIG_PART) }, base)); }
+const sigBuf = new Map();
+function sigJoin(d) { if (!Number.isInteger(d.n) || !Number.isInteger(d.of) || d.of > 20 || typeof d.sdp !== 'string') return null; const key = (d.id || d.to) + d.r; let b = sigBuf.get(key); if (!b) { b = []; sigBuf.set(key, b); } b[d.n] = d.sdp; if (b.filter(x => x != null).length < d.of) return null; sigBuf.delete(key); return b.join(''); }
+const rtcs = new Map();
+async function tvRtc(d) {
+  const sdp = sigJoin(d); if (!sdp) return;
+  const old = rtcs.get(d.id); if (old && old.r === d.r) return; // the same offer arrived twice
+  try { if (old) old.close(); } catch (e) {}
+  const pc = new RTCPeerConnection(RTC_CFG); pc.r = d.r; rtcs.set(d.id, pc);
+  pc.ondatachannel = ev => { const dc = ev.channel, w = { get open() { return dc.readyState === 'open'; }, send(o) { try { dc.send(JSON.stringify(o)); } catch (e) {} } };
+    dc.onopen = () => conns.add(w); dc.onclose = () => conns.delete(w); dc.onmessage = m => { try { onPadMsg(JSON.parse(m.data)); } catch (e) {} }; };
+  try {
+    await pc.setRemoteDescription({ type: 'offer', sdp });
+    await pc.setLocalDescription(await pc.createAnswer()); await gatherDone(pc, 2000);
+    for (const part of sigParts({ k: 'sig', to: d.id, r: d.r }, pc.localDescription.sdp)) tvSend(part);
+  } catch (e) {}
+}
+const directOpen = () => (R.conn && R.conn.open) || (R.rtc && R.rtc.open);
+async function phoneRtc(code) {
+  try { R.rtc && R.rtc.close(); } catch (e) {}
+  const pc = new RTCPeerConnection(RTC_CFG), dc = pc.createDataChannel('pad', { ordered: false, maxRetransmits: 0 }), r = Math.random().toString(36).slice(2, 7);
+  R.rtc = { r, pc, get open() { return dc.readyState === 'open'; }, send(o) { try { dc.send(JSON.stringify(o)); } catch (e) {} }, close() { try { pc.close(); } catch (e) {} } };
+  R.rtcT = now();
+  dc.onmessage = m => { try { R.onTv && R.onTv(JSON.parse(m.data)); } catch (e) {} };
+  try {
+    await pc.setLocalDescription(await pc.createOffer()); await gatherDone(pc, 2000);
+    for (const part of sigParts({ k: 'sig', id: R.id, r }, pc.localDescription.sdp)) R.mq && R.mq.pub(topic(code, 'pad'), JSON.stringify(part));
+  } catch (e) {}
+}
 const RELAY_GAP = +(location.search.match(/gap=(\d+)/) || [])[1] || 80;
 const NO_DIRECT = /relayonly/.test(location.search); // test switch: skip the direct link
 const topic = (code, k) => `tintread/v1/${code}/${k}`;
@@ -1272,6 +1305,7 @@ async function initTV(code) {
 }
 function onPadMsg(raw) {
   const d = unwrap(raw);
+  if (d && d.k === 'sig') { if (typeof d.id === 'string' && d.id.length <= 40 && typeof d.r === 'string' && d.id !== R.id && !document.body.classList.contains('remote')) tvRtc(d); return; }
   if (d && d.k === 'ping' && typeof d.id === 'string' && d.id.length <= 40 && Number.isFinite(d.t)) { tvSend({ k: 'pong', id: d.id, t: d.t }); return; }
   if (!d || typeof d !== 'object' || d.k !== 'pad' || typeof d.id !== 'string' || d.id.length > 40) return;
   let s = d.s === 1 ? 1 : 0;
@@ -1335,6 +1369,8 @@ function openPhonePanel() {
 const R = { id: '', code: '', slot: 0, x: 0.6, y: 0.5, mx: 0, my: 0, f: 0, m: 0, p: 0, st: 0, gyro: false, gotMotion: false, sens: 1, claimed: false, lastTv: 0, timer: null, sub: null, flat: true };
 function startRemoteUI(resume) {
   document.body.classList.add('remote');
+  // this page is a controller now: stop acting as a big screen (saves battery and keeps messages apart)
+  try { if (mq) { mq.close(); mq = null; } clearInterval(tvTimer); if (peer) { peer.destroy(); peer = null; } } catch (e) {}
   $('remote').hidden = false;
   if (!R.id) R.id = 'p' + Math.random().toString(36).slice(2, 10);
   const saved = store.get('remote', null);
@@ -1355,19 +1391,21 @@ async function connectRemote() {
   const code = ($('rCode').value || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
   $('rCode').value = code;
   if (code.length !== 4) { $('rStat').textContent = 'Type the 4-letter code from the TV.'; return; }
-  R.code = code; R.claimed = false;
+  R.code = code; R.claimed = false; R.rtcT = null; try { R.rtc && R.rtc.close(); } catch (e) {} R.rtc = null;
   store.set('remote', { code, slot: R.slot, sens: R.sens, t: Date.now() });
   $('rStat').textContent = 'Connecting…';
   const onTv = raw => {
     let d = unwrap(raw); if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return; } }
     if (d && d.k === 'fx' && d.id === R.id) { buzz(d.e === 'down' ? [120, 60, 220] : [25, 40, 25]); const el = $('rStat'); el.classList.remove('fx'); void el.offsetWidth; el.classList.add('fx'); return; }
     if (d && d.k === 'pong' && d.id === R.id && Number.isFinite(d.t)) { const ms = now() - d.t; R.rtt = R.rtt ? R.rtt * 0.7 + ms * 0.3 : ms; R.lastTv = now(); return; }
+    if (d && d.k === 'sig' && d.to === R.id && R.rtc && d.r === R.rtc.r) { const sdp = sigJoin(d); if (sdp && !R.rtc.answered) { R.rtc.answered = true; R.rtc.pc.setRemoteDescription({ type: 'answer', sdp }).catch(() => {}); } return; }
     if (!d || d.k !== 'tv' || d.code !== R.code || !Array.isArray(d.s)) return;
     R.lastTv = now(); R.claimed = d.s[R.slot] === R.id;
     if (d.mk && Array.isArray(d.mk.r) && d.mk.r.length === 4) R.mk = { W, H, cell: +d.mk.c || 15, border: +d.mk.b || 2, rects: d.mk.r.map((q, i) => ({ id: i, x: +q[0], y: +q[1], s: +d.mk.s })) };
     const other = d.s.indexOf(R.id); // the screen moved us to the free slot: follow it
     if (!R.claimed && other >= 0) { R.slot = other; R.claimed = true; markSlot(); store.set('remote', { code: R.code, slot: R.slot, sens: R.sens, t: Date.now() }); }
   };
+  R.onTv = onTv;
   const r = INSIDE_CLAUDE ? await getRoom() : null;
   try {
     if (r) {
@@ -1390,7 +1428,7 @@ async function connectRemote() {
         R.link = link; R.peer.on('open', link);
         R.peer.on('error', () => {});
       }
-      R.send = o => { if (R.conn && R.conn.open) R.conn.send(o); else if (R.mq) R.mq.pub(topic(code, 'pad'), JSON.stringify(o)); };
+      R.send = o => { if (R.conn && R.conn.open) R.conn.send(o); else if (R.rtc && R.rtc.open) R.rtc.send(o); else if (R.mq) R.mq.pub(topic(code, 'pad'), JSON.stringify(o)); };
     }
     $('rJoin').hidden = true; $('rPad').hidden = false;
     clearInterval(R.timer); R.timer = setInterval(() => sendPad(false), 16);
@@ -1401,7 +1439,7 @@ function sendPad(force) {
   if (!R.send) return;
   // 60 updates a second on the direct link, 30 through the relay; presses go out at once
   // public relays slow down when flooded, so the relay gets fewer, change-only updates
-  const direct = R.conn && R.conn.open, gap = direct ? 15 : (R.mq && R.mq.fast && !/gap=/.test(location.search) ? 30 : RELAY_GAP);
+  const direct = directOpen(), gap = direct ? 15 : (R.mq && R.mq.fast && !/gap=/.test(location.search) ? 30 : RELAY_GAP);
   if (!force && now() - (R.lastAny || 0) < gap) return;
   R.lastAny = now();
   if (now() - (R.lastPing || 0) > (direct ? 2000 : 4000)) { R.lastPing = now(); try { R.send({ k: 'ping', id: R.id, t: R.lastPing }); } catch (e) {} }
@@ -1412,14 +1450,16 @@ function sendPad(force) {
   const ok = now() - R.lastTv < 2500;
   if (!R.since) R.since = now();
   const waitLong = !ok && now() - R.since > 6000;
+  if (!NO_DIRECT && !directOpen() && R.mq && now() - R.lastTv < 2500 && (R.rtcT == null || now() - R.rtcT > 12000) && window.RTCPeerConnection) phoneRtc(R.code);
+  if (R.rtc && R.rtc.pc) R.lastIce2 = R.rtc.pc.iceConnectionState;
   // why are we on the relay? keep the direct link's last state, show it on the top line, and retry the link when it stalls
   const pc = R.conn && R.conn.peerConnection;
   if (pc) R.lastIce = pc.iceConnectionState; else if (!(R.peer && R.peer.open)) R.lastIce = R.peer && R.peer.destroyed ? 'closed' : 'no signal server';
-  const ice = R.lastIce || 'starting', direct2 = R.conn && R.conn.open;
+  const ice = (R.lastIce2 && R.lastIce2 !== 'new' ? R.lastIce2 : R.lastIce) || 'starting', direct2 = directOpen();
   const lag = R.rtt ? ` · ${Math.round(R.rtt / 2)} ms ${direct2 ? 'direct' : (R.mq && R.mq.fast ? 'fast relay' : 'relay') + ' (direct link: ' + ice + ')'}` : '';
   if (R.conn && !R.conn.open && now() - (R.connT || 0) > 9000 && R.peer && !R.peer.destroyed) { try { R.conn.close(); } catch (e) {} R.conn = null; if (R.peer.open && R.link) R.link(); R.connT = now(); }
   $('rHint').hidden = false;
-  if (R.rtt && !(R.conn && R.conn.open) && !R.gyro) $('rHint').textContent = R.mq && R.mq.fast ? 'On the fast relay. Same wifi as the big screen, with any VPN off, can be quicker still.' : `On the backup relay (direct link: ${ice}). If a VPN is on, on this phone or the big screen, turn it off and reload; it blocks the quick direct link.`;
+  if (R.rtt && !directOpen() && !R.gyro) $('rHint').textContent = R.mq && R.mq.fast ? 'On the fast relay. Same wifi as the big screen, with any VPN off, can be quicker still.' : `On the backup relay (direct link: ${ice}). If a VPN is on, on this phone or the big screen, turn it off and reload; it blocks the quick direct link.`;
   $('rStat').textContent = ok ? (R.claimed ? `Player ${R.slot + 1} · connected to code ${R.code}${lag}` : 'Connected, joining…') : waitLong ? `Can't find code ${R.code}. Open ${INSIDE_CLAUDE ? 'hayjorg.github.io/tintread' : 'this same site'} on the big screen and check the code there.` : `Looking for the big screen with code ${R.code}…`;
   if (ok) R.since = now();
   $('rStat').classList.toggle('good', ok && R.claimed);
@@ -1590,5 +1630,5 @@ if (hot && hot.snapshot) hot.snapshot(() => ({ code: roomCode, level: G.level, l
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 
 // test hooks
-window.__tt = { phoneAim, oneEuro, VIEW, R, P, CAM, onCamFix, camWanted, camLayout, loadAimCam, pointAt, pointCenter, matFromEuler, matFromQuat, onOrient, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
+window.__tt = { rtcs, phoneAim, oneEuro, VIEW, R, P, CAM, onCamFix, camWanted, camLayout, loadAimCam, pointAt, pointCenter, matFromEuler, matFromQuat, onOrient, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
 }
