@@ -83,6 +83,9 @@ R.rules = await p.evaluate(() => {
   P = start('The Overseer'); calm(); const O = G.tanks.find(t => t.kind === 'overseer'), hit = () => { G.shells.push({ x: O.x - 40, y: O.y, vx: 300, vy: 0, b: 0, owner: P, age: 1, trail: [] }); P.shellsOut++; run(0.4); };
   O.x = 600; O.y = 420; hit(); hit(); out.bossTakesHits = O.alive && O.hp === 4; hit(); run(2.5); out.bossCallsHelp = G.tanks.filter(t => t.side === 1 && t.alive).length === 3; out.stillPlaying = G.phase === 'play';
   P = start('Penguin parade'); out.wavesCounted = T.enemiesLeft() === 8; G.tanks.filter(t => t.side === 1)[0].alive = false; run(0.1); out.waveMarked = G.coming.length === 2; run(2.2); out.waveArrives = G.tanks.filter(t => t.side === 1 && t.alive).length === 3;
+  // themes: classic keeps crates and 30 levels, kitchen turns crates into cake and adds six levels
+  T.loadLevel(1); out.classicCrates = G.grid.flat().includes(2) && !G.grid.flat().includes(5) && T.levelCount() === 30 && G.peels.length === 0;
+  T.setTheme('kitchen'); T.loadLevel(1); out.kitchenCake = !G.grid.flat().includes(2) && G.grid.flat().includes(5) && T.levelCount() === 36 && G.peels.length === 2;
   // kitchen: cake, jelly, frosting, peels, hobs, toaster, chef
   const foe = () => { const t = G.tanks.find(k => k.side); return t; }, shell = (x, y, vx, vy, b) => { const s = { x, y, vx, vy, b, owner: P, age: 1, trail: [] }; G.shells.push(s); P.shellsOut++; return s; };
   P = start('Snack time'); calm(); P.x = P.y = 60; shell(380, 300, 300, 0, 1); run(0.2); out.cakeEatsShell = G.shells.length === 0 && G.grid[7][10] === 5; shell(380, 300, 300, 0, 1); run(0.2); out.cakeGoneAfterTwo = G.grid[7][10] === 0; T.explode(440, 420, 72, P); out.mineClearsCake = G.grid[10][10] === 0;
@@ -92,6 +95,7 @@ R.rules = await p.evaluate(() => {
   P = start('Hot hobs'); calm(); const hb = G.hobs.find(h => !h.late); P.x = hb.x; P.y = hb.y; run(3); out.hobSafeWhenOff = P.alive; run(1.2); out.hobWarns = P.alive && hb.st === 1; run(1); out.hobBurns = !P.alive;
   P = start('Breakfast rush'); calm(); const TO = G.tanks.find(t => t.kind === 'toaster'); TO.x = 400; TO.y = 620; TO.ta = 0; TO.cd = 0; T.fire(TO); run(0.3); out.toastPair = G.shells.length === 2;
   P = start('The Head Chef'); calm(); const CH = G.tanks.find(t => t.kind === 'chef'); out.chefHp = CH.hp === 7; CH.x = 500; CH.y = 620; CH.ta = 0; CH.cd = 0; T.fire(CH); run(0.3); out.chefTriple = G.shells.length === 3; const hc = G.hobs[0]; CH.x = hc.x; CH.y = hc.y; P.x = 60; P.y = 60; run(6.5); out.hobHurtsChefOnce = CH.alive && CH.hp === 6;
+  T.setTheme('classic');
   // a slow screen (20 frames a second) covers the same ground as a fast one
   const drive = fps => { P = start('Warm-up'); calm(); P.x = 100; P.y = 60; P.a = 0; T.keys.add('KeyD'); for (let i = 0; i < fps * 2; i++) T.advance(1 / fps); T.keys.clear(); return P.x; };
   const a = drive(20), b2 = drive(60), c2 = drive(144); out.sameSpeedAnyRefresh = Math.abs(a - b2) < 6 && Math.abs(c2 - b2) < 6;
@@ -100,8 +104,8 @@ R.rules = await p.evaluate(() => {
 R.soak = await p.evaluate(() => {
   const T = __tt, G = T.G, res = [];
   T.slots[0].type = 'mouse'; T.slots[1].type = 'keys'; T.G.phase = 'play';
-  for (let i = 0; i < T.LEVELS.length; i++) {
-    T.loadLevel(i); G.phase = 'play'; G.paused = false; let shots = 0, enemyShots = 0, deaths = 0, t0 = performance.now();
+  for (const [theme, i] of [...Array(30).keys()].map(i => ['classic', i]).concat([...Array(36).keys()].map(i => ['kitchen', i]))) {
+    G.theme = theme; T.loadLevel(i); G.phase = 'play'; G.paused = false; let shots = 0, enemyShots = 0, deaths = 0, t0 = performance.now();
     const origFire = T.fire;
     for (let f = 0; f < 60 * 25; f++) {
       const before = G.shells.length; T.update(1 / 60);
@@ -110,11 +114,11 @@ R.soak = await p.evaluate(() => {
       if (G.phase !== 'play') { G.phase = 'play'; }
     }
     const moved = G.tanks.filter(t => t.side && t.t.speed > 0).map(t => Math.round(t.trav));
-    res.push(`L${i + 1} enemyShots=${enemyShots} playerHits=${deaths} enemiesLeft=${G.tanks.filter(t => t.side && t.alive).length} moved=[${moved}] ms=${Math.round(performance.now() - t0)}`);
+    res.push(`${theme} L${i + 1} enemyShots=${enemyShots} playerHits=${deaths} enemiesLeft=${G.tanks.filter(t => t.side && t.alive).length} moved=[${moved}] ms=${Math.round(performance.now() - t0)}`);
   }
   return res;
 });
-await p.evaluate(() => { __tt.G.paused = false; __tt.slots[0].type = 'mouse'; __tt.loadLevel(0); __tt.G.phase = 'title'; document.getElementById('menu').hidden = false; });
+await p.evaluate(() => { __tt.setTheme('classic'); __tt.G.paused = false; __tt.slots[0].type = 'mouse'; __tt.loadLevel(0); __tt.G.phase = 'title'; document.getElementById('menu').hidden = false; });
 await p.click('#slots button[data-s="0"][data-k="pad"]');
 const note = await p.textContent('#slots .slot .note');
 await p.click('#bStart'); await p.waitForFunction(() => __tt.G.phase === 'play');
@@ -127,17 +131,17 @@ await p.evaluate(() => { __pad.buttons[1].pressed = true; }); await p.waitForTim
 pad.mines = await p.evaluate(() => __tt.G.mines.length);
 console.log('gamepad:', note, JSON.stringify(pad));
 // bot: invulnerable players aim with a bounce-aware search and fire; hop to a new open cell when stuck
-const res = await p.evaluate(() => {
+const playAll = list => {
   const T = __tt, G = T.G, C = T.C, out = [];
   T.slots[0].type = 'mouse'; T.slots[1].type = 'off';
   const solid = (x, y) => { const c = Math.floor(x / C), r = Math.floor(y / C); if (c < 0 || r < 0 || c >= 22 || r >= 16) return true; const v = G.grid[r][c]; return v === 1 || v === 2 || v >= 4; };
   const hitsEnemy = (pl, a) => { let x = pl.x + Math.cos(a) * 24, y = pl.y + Math.sin(a) * 24, vx = Math.cos(a), vy = Math.sin(a), bn = 1, d = 0; if (solid(x, y)) return false;
-    while (d < 1400) { const nx = x + vx * 6, ny = y + vy * 6; if (solid(nx, ny)) { if (bn-- <= 0) return false; const hx = solid(nx, y), hy = solid(x, ny); if (!hx && !hy) { vx = -vx; vy = -vy; } else { if (hx) vx = -vx; if (hy) vy = -vy; } continue; }
+    while (d < 1400) { const nx = x + vx * 6, ny = y + vy * 6; if (solid(nx, ny)) { if (bn-- <= 0 || (G.grid[Math.floor(ny / C)] || [])[Math.floor(nx / C)] === 5) return false; /* cake eats shells */ const hx = solid(nx, y), hy = solid(x, ny); if (!hx && !hy) { vx = -vx; vy = -vy; } else { if (hx) vx = -vx; if (hy) vy = -vy; } continue; }
       x = nx; y = ny; d += 6; for (const t of G.tanks) { if (!t.alive) continue; if ((t.x - x) ** 2 + (t.y - y) ** 2 < 18 * 18) { if (t === pl) { if (d > 40) return false; continue; } return t.side === 1; } } } return false; };
-  for (let i = 0; i < T.LEVELS.length; i++) {
-    T.loadLevel(i); G.phase = 'play'; G.paused = false; let t = 0, hops = 0, plan = 0;
+  for (const [theme, i] of list) {
+    G.theme = theme; T.loadLevel(i); G.phase = 'play'; G.paused = false; let t = 0, hops = 0, plan = 0;
     const pl = () => G.tanks.find(k => k.side === 0);
-    while (t < 240 && T.enemiesLeft() > 0) {
+    while (t < 480 && T.enemiesLeft() > 0) {
       const P = pl(); if (!P.alive) P.alive = true;
       plan -= 1 / 30;
       if (plan <= 0) { plan = 0.25; let found = null; for (let k = 0; k < 180; k++) { const a = k / 180 * Math.PI * 2; if (hitsEnemy(P, a)) { found = a; break; } }
@@ -146,10 +150,16 @@ const res = await p.evaluate(() => {
         if (Math.random() < 0.05) T.mouse.m++; }
       T.update(1 / 30); if (G.phase !== 'play') G.phase = 'play'; t += 1 / 30;
     }
-    out.push(`L${i + 1} ${T.enemiesLeft() > 0 ? 'NOT CLEARED' : 'cleared'} in ${Math.round(t)}s (hops ${hops})`);
+    out.push(`${theme} L${i + 1} ${T.enemiesLeft() > 0 ? 'NOT CLEARED' : 'cleared'} in ${Math.round(t)}s (hops ${hops})`);
   }
   return out;
-});
+};
+const jobs = [...Array(30).keys()].map(i => ['classic', i]).concat([...Array(36).keys()].map(i => ['kitchen', i])), N = 4;
+const res = (await Promise.all([...Array(N).keys()].map(async n => {
+  const b2 = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {}), q = await b2.newPage();
+  q.on('pageerror', e => errs.push(e.message)); await q.goto(page); await q.waitForTimeout(400);
+  const out = await q.evaluate(playAll, jobs.filter((_, i) => i % N === n)); await b2.close(); return out;
+}))).flat();
 R.bot = res;
 const bad = [];
 R.levels.forEach(l => { if (!/ok$/.test(l)) bad.push(l); });

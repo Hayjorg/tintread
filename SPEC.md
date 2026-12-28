@@ -3,12 +3,12 @@
 An original top-down tin-toy tank game for the couch: the game runs on the big screen (TV), and each player aims by pointing. Same genre as classic arena tank games (bouncing shells, mines, varied enemy tanks), but its own name, look, tanks, levels and sounds. Nothing taken from any existing game.
 
 ## What players notice
-- Title screen, two player slots (mouse/trackpad, keyboard only, gamepad, phone, touch) (solo or co-op with his brother), 36 hand-made levels in six worlds, a level picker, optional looping music, offline download, 4 shared lives.
+- Title screen, two player slots (mouse/trackpad, keyboard only, gamepad, phone, touch) (solo or co-op with his brother), 30 hand-made levels in five worlds, a level picker, optional looping music, offline download, 4 shared lives.
 - Controls like a pointer remote: point to aim the turret, press to fire, stick or d-pad to drive, another button for a mine.
 - Inputs per player: mouse + keyboard; gamepad (left stick drive, right stick moves the aim cursor, RT/A fire, LT/B mine); phone as a pointer (gyro aim, on-screen fire, mine and drive stick, paired by room code or QR); touch on the screen itself as a fallback.
 - Enemy tanks: Pillbox (still), Prowler (roams), Ricochet (plans bank shots), Comet (fast shells), Sapper (lays mines), Warden (fast, quick shots), Lobber (throws over walls, marks where it lands), Bulwark (armor in front), Overseer (boss: several hits, triple shots, calls for help), Toaster (two shells side by side), Head Chef (boss: triple shots and pies thrown over walls).
 - Later worlds add ice (tanks slide), conveyor belts, doors on a timer, reinforcement waves and lights-out levels.
-- The Kitchen: tanks are burgers that squirt sauce, mines are donuts. Cake walls that shells eat in two bites, jelly that bounces a shell for free, frosting that slows tanks, banana peels that make them skid, and hobs that light on a timer.
+- Themes, switched on the title screen: Classic toys, or Kitchen, which plays the same 30 levels as food (cake for crates, butter for ice, two banana peels a level) and adds six levels of its own. In the Kitchen, tanks are burgers that squirt sauce, mines are donuts. Cake walls that shells eat in two bites, jelly that bounces a shell for free, frosting that slows tanks, banana peels that make them skid, and hobs that light on a timer.
 - Even motion at any refresh rate; slow screens get fewer pixels instead of slow motion. F shows the frame rate.
 - Shells bounce off walls, cancel each other, set off mines. Mines blast crates, tanks and shells.
 - Synth sound effects made in the page (no files).

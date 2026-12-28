@@ -20,7 +20,7 @@ const now = () => performance.now();
 /* ---------- Levels: 22x16 ----------
    # wall, x crate, o pit, P/Q players, a-h, k, m and t enemies (see LETTER), i ice, < > ^ v conveyor belts,
    | door that starts open, : door that starts closed, S spot where reinforcements arrive.
-   Kitchen: = waffle wall, K cake (shells eat it), J jelly (free bounce), ~ frosting (slow), N banana peel (slip), V veggies (wall), H and Y hobs that take turns lighting
+   Kitchen theme: crates turn into cake and ice into butter in every level. Its own levels also use: = waffle wall, K cake (shells eat it), J jelly (free bounce), ~ frosting (slow), N banana peel (slip), V veggies (wall), H and Y hobs that take turns lighting
    (each hob is a 2x2 square of the same letter).
    Optional: tip (shown in the intro), dark (lights out), hp (boss hits),
    waves (reinforcements: sent when `at` or fewer enemies are left, or when the boss is down to `hp` hits). */
@@ -542,7 +542,7 @@ const LEVELS = [
 '.S..................S.',
 '......................'] },
 
- /* World 6, Kitchen */
+ /* Extra world, only in the Kitchen theme */
  { name: 'Snack time', tip: 'New: cake. Shells eat through it in two bites', map: [
 '......................',
 '......................',
@@ -657,11 +657,21 @@ const WORLDS = [
   { name: 'Toy factory', key: -2, bg: '#17171b', rim: ['#3a3d45', '#565b66'], floor: ['#c3c2bb', '#b9b8b0'], speck: ['rgba(70,70,75,.14)', 'rgba(255,255,255,.25)'], mark: '70,68,65', shadow: 'rgba(30,30,35,.3)',
     wall: 'plate', w: ['#d9a62e', '#8f6714', '#b8871c', 'rgba(255,250,210,.3)'], pit: ['#8d8c86', '#33333a', '#101014'] },
   { name: 'Lights out', key: -4, bg: '#0c0a14', rim: ['#2c2440', '#43375f'], floor: ['#b9a7c9', '#b09dc1'], speck: ['rgba(70,45,100,.14)', 'rgba(255,240,255,.2)'], mark: '75,55,95', shadow: 'rgba(35,20,55,.32)',
-    wall: 'brick', w: ['#7a5a9e', '#47315f', '#634784', 'rgba(255,230,255,.18)'], pit: ['#8d7aa0', '#2f2340', '#0f0a16'] },
-  { name: 'Kitchen', key: 2, food: true, bg: '#1d1512', rim: ['#6e4526', '#a9713f'], floor: ['#f4eedd', '#cfe2d6'], speck: ['rgba(120,100,70,.10)', 'rgba(255,255,255,.5)'], mark: '105,95,75', shadow: 'rgba(70,50,35,.26)',
-    wall: 'choc', w: ['#74452a', '#45240f', '#5a3319', 'rgba(255,225,195,.22)'], pit: ['#c3ccd0', '#6b777d', '#22292d'] }
+    wall: 'brick', w: ['#7a5a9e', '#47315f', '#634784', 'rgba(255,230,255,.18)'], pit: ['#8d7aa0', '#2f2340', '#0f0a16'] }
 ];
-const WORLD_LEN = 6, worldOf = i => WORLDS[Math.min(WORLDS.length - 1, (i / WORLD_LEN) | 0)];
+// The Kitchen theme: the same worlds made of food, plus its own six levels at the end.
+const CHOC = ['#74452a', '#45240f', '#5a3319', 'rgba(255,225,195,.22)'], SINK = ['#c3ccd0', '#6b777d', '#22292d'];
+const KITCHEN = [
+  { name: 'Kitchen floor', key: 0, bg: '#1d1512', rim: ['#6e4526', '#a9713f'], floor: ['#f4eedd', '#cfe2d6'], speck: ['rgba(120,100,70,.10)', 'rgba(255,255,255,.5)'], mark: '105,95,75', shadow: 'rgba(70,50,35,.26)', wall: 'choc', w: CHOC, pit: SINK },
+  { name: 'Veggie patch', key: 3, bg: '#17140d', rim: ['#5d3b20', '#8f5f34'], floor: ['#ecd2a4', '#e3c591'], speck: ['rgba(130,85,35,.16)', 'rgba(255,245,220,.35)'], mark: '115,80,40', shadow: 'rgba(85,55,20,.28)', wall: 'veg', w: ['#5fa845', '#3f7a22', '#7cc04b', 'rgba(0,0,0,0)'], pit: SINK },
+  { name: 'Butter dish', key: 5, bg: '#101a24', rim: ['#2c5876', '#4c86a8'], floor: ['#eef3f6', '#c6dcea'], speck: ['rgba(80,120,150,.10)', 'rgba(255,255,255,.6)'], mark: '95,120,140', shadow: 'rgba(40,70,100,.24)', wall: 'waffle', w: ['#dc9d3a', '#a8661c', '#b97722', 'rgba(0,0,0,0)'], pit: SINK },
+  { name: 'Sushi belt', key: -2, bg: '#1c1213', rim: ['#7d2322', '#b23a33'], floor: ['#f1e8dc', '#e9cfc4'], speck: ['rgba(120,80,60,.10)', 'rgba(255,255,255,.4)'], mark: '110,80,70', shadow: 'rgba(70,40,35,.28)', wall: 'choc', w: CHOC, pit: SINK },
+  { name: 'Midnight snack', key: -4, bg: '#0c0a14', rim: ['#2c2440', '#43375f'], floor: ['#c3b4d6', '#a99bc4'], speck: ['rgba(70,45,100,.14)', 'rgba(255,240,255,.2)'], mark: '75,55,95', shadow: 'rgba(35,20,55,.32)', wall: 'waffle', w: ['#dc9d3a', '#a8661c', '#b97722', 'rgba(0,0,0,0)'], pit: SINK },
+  { name: "Chef's specials", key: 2, bg: '#1d1512', rim: ['#6e4526', '#a9713f'], floor: ['#f4eedd', '#cfe2d6'], speck: ['rgba(120,100,70,.10)', 'rgba(255,255,255,.5)'], mark: '105,95,75', shadow: 'rgba(70,50,35,.26)', wall: 'choc', w: CHOC, pit: SINK }
+];
+const WORLD_LEN = 6, kitchen = () => G.theme === 'kitchen', worlds = () => kitchen() ? KITCHEN : WORLDS, levelCount = () => worlds().length * WORLD_LEN;
+const worldOf = i => worlds()[Math.min(worlds().length - 1, (i / WORLD_LEN) | 0)];
+const tipOf = L => L.tip ? (kitchen() ? L.tip.replace('New: ice', 'New: butter').replace('on the ice', 'on the butter') : L.tip) : kitchen() && L === LEVELS[0] ? 'Cake walls: shells eat them in two bites' : '';
 
 /* ---------- Tank types (all original) ---------- */
 const TYPES = {
@@ -683,7 +693,7 @@ const PCOL = [{ body: '#1fa89e', dark: '#0e615c', ring: '#36e0d2' }, { body: '#f
 
 /* ---------- State ---------- */
 const coarse = matchMedia('(pointer: coarse)').matches;
-const G = { phase: 'title', phaseT: 0, t: 0, level: 0, lives: 4, grid: [], tanks: [], shells: [], mines: [], parts: [], marks: [], decals: [], chain: [], lobs: [], floor: [], doors: [], doorT: 0, spawns: [], waves: [], coming: [], dark: false,
+const G = { theme: store.get('theme', 'classic') === 'kitchen' ? 'kitchen' : 'classic', phase: 'title', phaseT: 0, t: 0, level: 0, lives: 4, grid: [], tanks: [], shells: [], mines: [], parts: [], marks: [], decals: [], chain: [], lobs: [], floor: [], doors: [], doorT: 0, spawns: [], waves: [], coming: [], dark: false,
   shake: 0, dirty: true, paused: false, ff: store.get('ff', false), best: store.get('best', 0), kills: 0, startTime: 0, muted: store.get('muted', false) };
 const slots = [
   { type: store.get('in0', coarse ? 'touch' : 'mouse'), phone: null },
@@ -724,7 +734,7 @@ function loadLevel(i) {
     const row = (L.map[r] || '').padEnd(COLS, '.').slice(0, COLS); G.grid.push([]); G.floor.push([]); G.look.push(row);
     for (let c = 0; c < COLS; c++) {
       const ch = row[c], x = c * C + C / 2, y = r * C + C / 2;
-      G.grid[r].push(ch === '#' || ch === '=' || ch === 'V' ? 1 : ch === 'x' ? 2 : ch === 'o' ? 3 : ch === ':' ? 4 : ch === 'K' ? 5 : ch === 'J' ? 6 : 0);
+      G.grid[r].push(ch === '#' || ch === '=' || ch === 'V' ? 1 : ch === 'x' ? (kitchen() ? 5 : 2) : ch === 'o' ? 3 : ch === ':' ? 4 : ch === 'K' ? 5 : ch === 'J' ? 6 : 0);
       G.floor[r].push('i<>^v~'.includes(ch) ? ch : /[a-zPQ]/.test(ch) && row[c - 1] === 'i' && row[c + 1] === 'i' ? 'i' : /[a-zPQ]/.test(ch) && row[c - 1] === '~' && row[c + 1] === '~' ? '~' : ''); // a tank that starts on ice or frosting has it underneath
       if (ch === '|' || ch === ':') G.doors.push({ r, c, late: ch === ':', shut: ch === ':' ? 1 : 0 });
       if (ch === 'H' || ch === 'Y') {
@@ -737,9 +747,18 @@ function loadLevel(i) {
       else if (LETTER[ch]) { const tk = makeTank(LETTER[ch], x, y); if (L.hp && tk.t.hp) tk.hp = tk.maxHp = L.hp; G.tanks.push(tk); }
     }
   }
-  nameJelly();
+  nameJelly(); if (kitchen() && i < WORLDS.length * WORLD_LEN) dropPeels(i);
   G.dirty = true; syncSeen();
   for (const tk of G.tanks) if (tk.side === 0) { const p = padState[padIndexFor(tk.slot)]; if (p) { p.cx = tk.x + 160; p.cy = tk.y; } }
+}
+// The Kitchen theme leaves two banana peels in each of the shared levels, always in the same open spots.
+function dropPeels(i) {
+  const q = seeded(i * 37 + 5), open = []; q();
+  for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) {
+    const x = c * C + C / 2, y = r * C + C / 2;
+    if (G.grid[r][c] === 0 && !G.floor[r][c] && !G.doors.some(d => Math.abs(d.r - r) + Math.abs(d.c - c) < 2) && !G.tanks.some(t => Math.hypot(t.x - x, t.y - y) < 130)) open.push([x, y]);
+  }
+  for (let n = 0; n < 2 && open.length; n++) { const [x, y] = open.splice((q() * open.length) | 0, 1)[0]; G.peels.push({ x, y, a: q() * TAU }); }
 }
 // Every separate blob of jelly gets its own flavour.
 function nameJelly() {
@@ -929,7 +948,7 @@ function splat(s) {
 }
 // Mustard for the players, ketchup for enemies, hot sauce for fast shells, mayo for the Chef: [fill, edge, shine]
 const sauceOf = s => s.owner.side === 0 ? ['#ffc81f', '#8a5a00', '#fff3b8'] : s.fast ? ['#ff5a1a', '#7d1c00', '#ffd08a'] : s.owner.kind === 'chef' ? ['#fffbe8', '#6d5b3f', '#ffffff'] : ['#e02a26', '#6d0b0d', '#ffb3a8'];
-function killShell(i, fx) { const s = G.shells[i]; if (fx && worldOf(G.level).food && s.owner.kind !== 'toaster') splat(s); s.owner.shellsOut = Math.max(0, s.owner.shellsOut - 1); G.shells.splice(i, 1); if (fx) puff(s.x, s.y, 6); }
+function killShell(i, fx) { const s = G.shells[i]; if (fx && kitchen() && s.owner.kind !== 'toaster') splat(s); s.owner.shellsOut = Math.max(0, s.owner.shellsOut - 1); G.shells.splice(i, 1); if (fx) puff(s.x, s.y, 6); }
 let lastBounceSfx = 0;
 // Cake stops a shell but loses a bite; the second bite finishes it. Jelly bounces a shell without using up its bounce.
 const JELLY_MAX = 4;
@@ -1278,7 +1297,7 @@ function startGame(level) {
   loadLevel(level || 0); store.set('last', G.level); picked = G.level; setPhase('intro'); sfx('start');
 }
 function nextLevel() {
-  if (G.level + 1 >= LEVELS.length) { setPhase('win'); sfx('win'); return; }
+  if (G.level + 1 >= levelCount()) { setPhase('win'); sfx('win'); return; }
   if ((G.level + 1) % 4 === 0) { G.lives++; G.bonus = true; } else G.bonus = false;
   G.best = Math.max(G.best, G.level + 1); store.set('best', G.best);
   loadLevel(G.level + 1); picked = G.level; store.set('last', picked); setPhase('intro');
@@ -1324,7 +1343,7 @@ function update(dt) {
   if (keys.has('Comma') || keys.has('KeyK')) kb2.a -= 3.2 * dt;
   if (keys.has('Period') || keys.has('KeyL')) kb2.a += 3.2 * dt;
   if (G.paused) return;
-  if (G.phase === 'intro' && G.phaseT > (LEVELS[G.level].tip ? 3 : 1.9)) setPhase('play');
+  if (G.phase === 'intro' && G.phaseT > (tipOf(LEVELS[G.level]) ? 3 : 1.9)) setPhase('play');
   if (G.freeze > 0) { G.freeze -= dt; }
   else if (G.phase === 'play' || G.phase === 'clear' || G.phase === 'down' || G.phase === 'intro') { if (G.phase !== 'intro') sim(dt); else for (const tk of G.tanks) if (tk.side === 0 && tk.alive) { const ap = aimPoint(tk.slot); if (ap) tk.ta = Math.atan2(ap[1] - tk.y, ap[0] - tk.x); } }
   if (G.phase === 'clear' && G.phaseT > 2.4) nextLevel();
@@ -1373,7 +1392,7 @@ function bakeArena(part) {
     if ((r + c) % 2) { b.fillStyle = T.floor[1]; b.fillRect(x, y, C, C); }
     const rand = seeded(G.level * 400 + r * COLS + c + 3), f = G.floor[r][c]; rand();
     for (let i = 0; i < 3; i++) { b.fillStyle = T.speck[rand() < 0.5 ? 0 : 1]; b.fillRect(x + rand() * (C - 2), y + rand() * (C - 2), 2, 2); }
-    if (T.food) { b.strokeStyle = 'rgba(120,110,90,.16)'; b.lineWidth = 1.5; b.strokeRect(x, y, C, C); }
+    if (kitchen()) { b.strokeStyle = 'rgba(120,110,90,.16)'; b.lineWidth = 1.5; b.strokeRect(x, y, C, C); }
     if (f === 'i') paintIce(b, r, c, x, y, rand);
     else if (f === '~') paintFrosting(b, r, c, x, y, rand);
     else if (f) { b.fillStyle = '#3d3f45'; b.fillRect(x, y, C, C); const [dx, dy] = BELT[f]; b.fillStyle = '#6a6d75'; if (dx) { b.fillRect(x, y, C, 3); b.fillRect(x, y + C - 3, C, 3); } else { b.fillRect(x, y, 3, C); b.fillRect(x + C - 3, y, 3, C); } }
@@ -1392,8 +1411,8 @@ function bakeArena(part) {
     if (v === 6) return paintJelly(b, r, c, x, y);
     if (v !== 1 && v !== 2) return;
     const face = r + 1 < ROWS && G.grid[r + 1][c] === v ? 0 : 9;
-    if (v === 1 && G.look[r][c] === '=') paintWaffle(b, r, c, x, y, face);
-    else if (v === 1 && G.look[r][c] === 'V') paintVeg(b, r, c, x, y);
+    if (v === 1 && (G.look[r][c] === '=' || T.wall === 'waffle')) paintWaffle(b, r, c, x, y, face);
+    else if (v === 1 && (G.look[r][c] === 'V' || T.wall === 'veg')) paintVeg(b, r, c, x, y);
     else if (v === 1) paintWall(b, T, r, c, x, y, face);
     else {
       b.fillStyle = '#8f6430'; b.fillRect(x + 1, y + C - face - 1, C - 2, face + 1);
@@ -1407,8 +1426,9 @@ function bakeArena(part) {
 }
 function paintIce(b, r, c, x, y, rand) {
   const same = (rr2, cc) => rr2 >= 0 && cc >= 0 && rr2 < ROWS && cc < COLS && G.floor[rr2][cc] === 'i';
-  b.fillStyle = (r + c) % 2 ? '#a9d8ee' : '#b1ddf1'; b.fillRect(x, y, C, C);
-  b.fillStyle = '#7fbbd9'; if (!same(r - 1, c)) b.fillRect(x, y, C, 2.5); if (!same(r + 1, c)) b.fillRect(x, y + C - 2.5, C, 2.5); if (!same(r, c - 1)) b.fillRect(x, y, 2.5, C); if (!same(r, c + 1)) b.fillRect(x + C - 2.5, y, 2.5, C);
+  const butter = kitchen();
+  b.fillStyle = butter ? ((r + c) % 2 ? '#ffe27d' : '#ffe78f') : (r + c) % 2 ? '#a9d8ee' : '#b1ddf1'; b.fillRect(x, y, C, C);
+  b.fillStyle = butter ? '#e0b33a' : '#7fbbd9'; if (!same(r - 1, c)) b.fillRect(x, y, C, 2.5); if (!same(r + 1, c)) b.fillRect(x, y + C - 2.5, C, 2.5); if (!same(r, c - 1)) b.fillRect(x, y, 2.5, C); if (!same(r, c + 1)) b.fillRect(x + C - 2.5, y, 2.5, C);
   if (rand() < 0.45) { b.strokeStyle = 'rgba(255,255,255,.75)'; b.lineWidth = 2; b.lineCap = 'round'; const u = 6 + rand() * 12, l = 8 + rand() * 9; b.beginPath(); b.moveTo(x + u, y + u + l); b.lineTo(x + u + l, y + u); b.stroke(); }
 }
 function paintWall(b, T, r, c, x, y, face) {
@@ -1587,7 +1607,7 @@ function drawTank(tk) {
   c.save(); c.translate(tk.x, tk.y);
   if (tk.t.big) c.scale(tk.t.big, tk.t.big);
   c.fillStyle = 'rgba(70,40,12,.3)'; c.beginPath(); c.ellipse(4, 5, 19, 17, 0, 0, TAU); c.fill();
-  const food = worldOf(G.level).food, spin = tk.slip > 0 ? (1 - tk.slip / SLIP_T) * TAU : 0;
+  const food = kitchen(), spin = tk.slip > 0 ? (1 - tk.slip / SLIP_T) * TAU : 0;
   c.rotate(tk.a + spin);
   // treads
   for (const sy of [-15, 8]) {
@@ -1761,7 +1781,7 @@ function draw() {
   c.setTransform(s, 0, 0, s, VIEW.ox + sx, VIEW.oy + sy);
   drawFloorMoving(c); drawKitchen(c); drawMarks(c); drawDoors(c); drawComing(c);
   // mines
-  const food = worldOf(G.level).food;
+  const food = kitchen();
   for (const m of G.mines) {
     if (food) { drawDonut(c, m, m.fuse - m.t); continue; }
     c.fillStyle = 'rgba(60,35,10,.3)'; c.beginPath(); c.arc(m.x + 2, m.y + 3, 10, 0, TAU); c.fill();
@@ -1823,8 +1843,8 @@ function draw() {
 }
 function banner() {
   const L = LEVELS[G.level];
-  if (G.phase === 'intro') { const n = enemiesLeft(); return [`Level ${G.level + 1}`, `${worldOf(G.level).name}: ${L.name} · ${n} enemy tank${n === 1 ? '' : 's'}${G.bonus && G.level % 4 === 0 && G.level ? ' · +1 life' : ''}`, L.tip || '']; }
-  if (G.phase === 'clear') return ['Cleared!', G.level + 1 < LEVELS.length ? 'Next level coming up' : 'That was the last one'];
+  if (G.phase === 'intro') { const n = enemiesLeft(); return [`Level ${G.level + 1}`, `${worldOf(G.level).name}: ${L.name} · ${n} enemy tank${n === 1 ? '' : 's'}${G.bonus && G.level % 4 === 0 && G.level ? ' · +1 life' : ''}`, tipOf(L)]; }
+  if (G.phase === 'clear') return ['Cleared!', G.level + 1 < levelCount() ? 'Next level coming up' : 'That was the last one'];
   if (G.phase === 'down') return [G.lives > 1 ? 'Tanks down' : 'Out of tanks', G.lives > 1 ? `${G.lives - 1} ${G.lives - 1 === 1 ? 'life' : 'lives'} left, try again` : ''];
   return null;
 }
@@ -1936,6 +1956,7 @@ function renderLobby() {
       <p class="note">${note}</p></div>`;
   }).join('');
   $('bLevels').textContent = `Level ${picked + 1}: ${LEVELS[picked].name}`;
+  $('theme').querySelectorAll('button').forEach(b => { const on = b.dataset.t === G.theme; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('ff').checked = G.ff; $('snd').checked = !G.muted; $('mus').checked = MUS.on;
   $('tMine').hidden = !slots.some(x => x.type === 'touch') || G.phase === 'title';
 }
@@ -1953,7 +1974,7 @@ function renderOverlays() {
   $('hud').hidden = p === 'title'; hudLast = '';
   if (p === 'over' || p === 'win') {
     const secs = Math.round((now() - G.startTime) / 1000);
-    $('endTitle').textContent = p === 'win' ? `All ${LEVELS.length} levels cleared` : 'Game over';
+    $('endTitle').textContent = p === 'win' ? `All ${levelCount()} levels cleared` : 'Game over';
     $('bRetry').hidden = p === 'win'; $('bAgain').classList.toggle('go', p === 'win'); $('bAgain').textContent = p === 'win' ? 'Play again' : 'Start from level 1';
     $('endText').textContent = p === 'win' ? `${G.kills} enemy tanks in ${Math.floor(secs / 60)} min ${secs % 60} s.` : `You reached level ${G.level + 1}, ${LEVELS[G.level].name}, with ${G.kills} enemy tanks taken out.`;
   }
@@ -1984,14 +2005,14 @@ function hudTick() {
 
 /* ---------- Level picker ---------- */
 // Open: everything up to the furthest level reached, plus the first level of every world.
-const levelOpen = i => i <= G.best || i % WORLD_LEN === 0;
-let picked = clamp(store.get('last', 0) | 0, 0, LEVELS.length - 1); if (!levelOpen(picked)) picked = 0;
+const levelOpen = i => i < levelCount() && (i <= G.best || i % WORLD_LEN === 0);
+let picked = clamp(store.get('last', 0) | 0, 0, levelCount() - 1); if (!levelOpen(picked)) picked = 0;
 function pickLevel(i) { if (!LEVELS[i] || !levelOpen(i)) return; picked = i; $('bLevels').textContent = `Level ${i + 1}: ${LEVELS[i].name}`; if (G.phase === 'title' && G.level !== i) loadLevel(i); }
 function drawThumb(cv2, i) {
-  const k = 5, T = WORLDS[(i / WORLD_LEN) | 0], c = cv2.getContext('2d'); cv2.width = COLS * k; cv2.height = ROWS * k;
+  const k = 5, T = worldOf(i), c = cv2.getContext('2d'); cv2.width = COLS * k; cv2.height = ROWS * k;
   c.fillStyle = T.floor[0]; c.fillRect(0, 0, cv2.width, cv2.height);
   LEVELS[i].map.forEach((row, r) => [...row].forEach((ch, x) => {
-    const col = ch === '#' ? T.w[0] : ch === '=' ? '#dc9d3a' : ch === 'K' ? '#f27fa5' : ch === 'J' ? '#e8384f' : ch === '~' ? '#c9a5ef' : ch === 'V' ? '#5fa845' : ch === 'N' ? '#ffd84a' : ch === 'H' || ch === 'Y' ? '#33373d' : ch === 'x' ? '#b98544' : ch === 'o' ? T.pit[2] : ch === 'i' ? '#9fd2ea' : BELT[ch] ? '#55585f' : ch === '|' || ch === ':' ? '#b8453c' : null;
+    const col = ch === '#' ? T.w[0] : ch === '=' ? '#dc9d3a' : ch === 'K' ? '#f27fa5' : ch === 'J' ? '#e8384f' : ch === '~' ? '#c9a5ef' : ch === 'V' ? '#5fa845' : ch === 'N' ? '#ffd84a' : ch === 'H' || ch === 'Y' ? '#33373d' : ch === 'x' ? (kitchen() ? '#f27fa5' : '#b98544') : ch === 'o' ? T.pit[2] : ch === 'i' ? (kitchen() ? '#ffdf6e' : '#9fd2ea') : BELT[ch] ? '#55585f' : ch === '|' || ch === ':' ? '#b8453c' : null;
     if (col) { c.fillStyle = col; c.fillRect(x * k, r * k, k, k); }
     const who = ch === 'P' ? PCOL[0].body : ch === 'Q' ? PCOL[1].body : LETTER[ch] ? TYPES[LETTER[ch]].body : null;
     if (who) { c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.arc((x + 0.5) * k, (r + 0.5) * k, 4.6, 0, TAU); c.fill(); c.fillStyle = who; c.beginPath(); c.arc((x + 0.5) * k, (r + 0.5) * k, 3.6, 0, TAU); c.fill(); }
@@ -1999,9 +2020,16 @@ function drawThumb(cv2, i) {
   if (LEVELS[i].dark) { c.fillStyle = 'rgba(9,6,20,.45)'; c.fillRect(0, 0, cv2.width, cv2.height); }
 }
 function openLevels() {
-  $('worlds').innerHTML = WORLDS.map((w, n) => `<section><h3>${n + 1}. ${w.name}</h3><div class="lv">${LEVELS.slice(n * WORLD_LEN, (n + 1) * WORLD_LEN).map((L, j) => { const i = n * WORLD_LEN + j, ok = levelOpen(i); return `<button data-l="${i}" ${ok ? '' : 'disabled title="Locked"'} class="${i === picked ? 'on' : ''}"><canvas></canvas><span>${i + 1}. ${L.name}</span></button>`; }).join('')}</div></section>`).join('');
+  $('worlds').innerHTML = worlds().map((w, n) => `<section><h3>${n + 1}. ${w.name}</h3><div class="lv">${LEVELS.slice(n * WORLD_LEN, (n + 1) * WORLD_LEN).map((L, j) => { const i = n * WORLD_LEN + j, ok = levelOpen(i); return `<button data-l="${i}" ${ok ? '' : 'disabled title="Locked"'} class="${i === picked ? 'on' : ''}"><canvas></canvas><span>${i + 1}. ${L.name}</span></button>`; }).join('')}</div></section>`).join('');
   $('worlds').querySelectorAll('button').forEach(b => drawThumb(b.firstElementChild, +b.dataset.l));
   $('levels').hidden = false; const on = $('worlds').querySelector('.on'); if (on) { on.focus(); on.scrollIntoView({ block: 'nearest' }); }
+}
+// Theme: the classic toy look, or the same levels made of food. Chosen on the title screen and remembered.
+function setTheme(t) {
+  G.theme = t === 'kitchen' ? 'kitchen' : 'classic'; store.set('theme', G.theme);
+  if (!levelOpen(picked)) { picked = 0; store.set('last', 0); }
+  if (G.phase === 'title') loadLevel(picked);
+  renderLobby();
 }
 // FIRE or Start on a controller: begin from the title, or try the same level again after a game over.
 function pressStart() {
@@ -2064,6 +2092,7 @@ $('bStart').addEventListener('click', () => startGame(picked));
 $('bAgain').addEventListener('click', () => startGame(0));
 $('bRetry').addEventListener('click', () => startGameAt(G.level));
 $('bLevels').addEventListener('click', () => { sfxClick(); openLevels(); });
+$('theme').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) { sfxClick(); setTheme(b.dataset.t); } });
 $('bLevelsClose').addEventListener('click', () => { $('levels').hidden = true; });
 $('worlds').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if (!b || b.disabled) return; pickLevel(+b.dataset.l); startGame(picked); });
 const startGameAt = i => startGame(i);
@@ -2691,7 +2720,7 @@ function boot(data) {
   data = data || {};
   loadLevel(picked); resize(); renderLobby(); renderOverlays();
   if (data.code) roomCode = data.code;
-  if (data.phase === 'play' && Number.isInteger(data.level) && LEVELS[data.level]) { G.lives = data.lives || 4; G.startTime = now(); loadLevel(data.level); setPhase('intro'); }
+  if (data.phase === 'play' && Number.isInteger(data.level) && data.level < levelCount() && LEVELS[data.level]) { G.lives = data.lives || 4; G.startTime = now(); loadLevel(data.level); setPhase('intro'); }
   const saved = store.get('remote', null);
   const reload = saved && saved.gyro && Date.now() - saved.t < 3 * 60 * 1000;
   if (/^#remote\b/.test(location.hash) || reload) { if (saved) { saved.gyro = false; store.set('remote', saved); } startRemoteUI(reload ? 'reload' : false); }
@@ -2703,5 +2732,5 @@ if (hot && hot.snapshot) hot.snapshot(() => ({ code: roomCode, level: G.level, l
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 
 // test hooks
-window.__tt = { rtcs, phoneAim, oneEuro, VIEW, R, P, CAM, onCamFix, camWanted, camLayout, loadAimCam, oneFile, pointAt, pointCenter, matFromEuler, matFromQuat, onOrient, enemiesLeft, floorAt, draw, advance, PERF, WORLDS, LETTER, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
+window.__tt = { rtcs, phoneAim, oneEuro, VIEW, R, P, CAM, onCamFix, camWanted, camLayout, loadAimCam, oneFile, pointAt, pointCenter, matFromEuler, matFromQuat, onOrient, enemiesLeft, floorAt, draw, advance, PERF, WORLDS, setTheme, levelCount, worldOf, LETTER, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
 }

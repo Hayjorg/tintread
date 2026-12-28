@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 // GitHub Pages lets browsers keep this page for up to 10 minutes. If a newer build is out, load it now.
-window.TT_BUILD = '1798499504';
+window.TT_BUILD = '1798499782';
 (function () { if (window.TT_LOCAL || !/^https:/.test(location.protocol)) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => {
     if (!v || !v.v || v.v === window.TT_BUILD) return;
@@ -15,7 +15,7 @@ window.TT_BUILD = '1798499504';
   }).catch(() => {}); })();
 </script>
 <title>Tin Tread</title>
-<meta name="claude:search" content="Tin Tread is an original top-down tin-toy tank game for one or two players on one screen. Players point to aim the turret, click or tap to fire shells that bounce off brick walls, drive with keys, a stick or a phone, and drop mines to blast crates and enemy tanks across thirty-six arenas in six worlds, with ice, conveyor belts, timed doors, lights-out levels and a kitchen where the tanks are burgers. A couch co-op arena shooter in the style of classic toy tank games, with phone pointer controllers, gamepad support and synth sound.">
+<meta name="claude:search" content="Tin Tread is an original top-down tin-toy tank game for one or two players on one screen. Players point to aim the turret, click or tap to fire shells that bounce off brick walls, drive with keys, a stick or a phone, and drop mines to blast crates and enemy tanks across thirty arenas in five worlds, with ice, conveyor belts, timed doors and lights-out levels, plus a kitchen theme where the tanks are burgers. A couch co-op arena shooter in the style of classic toy tank games, with phone pointer controllers, gamepad support and synth sound.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -180,6 +180,7 @@ body.remote #top,body.remote #stage{display:none}
       <h1>Tin Tread</h1>
       <p class="lede">Wind-up tin tanks, brick walls and bouncing shells. Play solo or team up on one big screen: point to aim, press to fire, drive with a stick, and drop mines to clear the way.</p>
       <div class="slots" id="slots"></div>
+      <div class="row"><b id="themeL">Theme</b><div class="seg" id="theme" role="group" aria-labelledby="themeL" style="--pc:var(--sand)"><button data-t="classic">Classic toys</button><button data-t="kitchen">Kitchen</button></div></div>
       <div class="row">
         <button class="btn go" id="bStart">Start</button>
         <button class="btn" id="bLevels">Choose level</button>
@@ -298,6 +299,6 @@ body.remote #top,body.remote #stage{display:none}
 </section>
 <script src="qrcode.js"></script>
 <script src="peerjs.min.js"></script>
-<script src="game.js?v=1798499504"></script>
+<script src="game.js?v=1798499782"></script>
 </body>
 </html>

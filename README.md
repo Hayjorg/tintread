@@ -1,6 +1,6 @@
 # Tin Tread
 
-An original top-down tin-toy tank game for one or two players on one screen. Point to aim, press to fire, drive with a stick or keys, and drop mines. Shells bounce off walls. 36 levels in six worlds: Sandbox, Back garden, Ice rink, Toy factory, Lights out and Kitchen.
+An original top-down tin-toy tank game for one or two players on one screen. Point to aim, press to fire, drive with a stick or keys, and drop mines. Shells bounce off walls. 30 levels in five worlds: Sandbox, Back garden, Ice rink, Toy factory and Lights out. The Kitchen theme, switched on from the title screen, turns every level into food (burger tanks, sauce shells, cake for crates, butter for ice, banana peels) and adds six levels of its own.
 
 Play: https://hayjorg.github.io/tintread/
 
