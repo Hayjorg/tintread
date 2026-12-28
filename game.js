@@ -1157,6 +1157,7 @@ const NO_DIRECT = /relayonly/.test(location.search); // test switch: skip the di
 const topic = (code, k) => `tintread/v1/${code}/${k}`;
 
 // Ways to pair: the Claude page's live room, or (when hosted on its own site) a PeerJS link.
+const RX = []; // when each fire press reached this screen, for the delay test
 let peer = null, mq = null; const conns = new Set();
 function netState() { const ok = (mq && mq.up) || (peer && peer.open); $('pState').textContent = ok ? 'Ready for phones.' : 'Connecting to the pairing server…'; }
 function tvSend(obj) {
@@ -1213,8 +1214,10 @@ function onPadMsg(raw) {
   }
   ph.x = fin(d.x, 0, 1, ph.x ?? 0.6); ph.y = fin(d.y, 0, 1, ph.y ?? 0.5);
   ph.mx = fin(d.mx, -1, 1, 0); ph.my = fin(d.my, -1, 1, 0);
+  const fPrev = ph.f;
   ph.f = fin(d.f, 0, 1e9, ph.f); ph.m = fin(d.m, 0, 1e9, ph.m);
   ph.last = now();
+  if (ph.f !== fPrev) { RX.push([d.id, ph.f, Date.now()]); if (RX.length > 200) RX.shift(); }
   // act on a press the moment it arrives, not on the next drawn frame
   if (slots[s].phone === d.id && (G.phase === 'play' || G.phase === 'clear') && !G.paused) {
     const tk = G.tanks.find(t => t.side === 0 && t.slot === s && t.alive);
@@ -1346,7 +1349,8 @@ $('aimPad').addEventListener('pointermove', e => {
 const padUp = () => { padPt = null; };
 $('aimPad').addEventListener('pointerup', padUp); $('aimPad').addEventListener('pointercancel', padUp);
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
-$('rFire').addEventListener('pointerdown', e => { e.preventDefault(); R.f++; R.st = 1; buzz(18); flashBtn('rFire'); sendPad(true); });
+const PRESS = [];
+$('rFire').addEventListener('pointerdown', e => { e.preventDefault(); R.f++; PRESS.push([R.f, Date.now()]); if (PRESS.length > 200) PRESS.shift(); R.st = 1; buzz(18); flashBtn('rFire'); sendPad(true); });
 $('rMine').addEventListener('pointerdown', e => { e.preventDefault(); R.m++; buzz(30); flashBtn('rMine'); sendPad(true); });
 function flashBtn(id) { const el = $(id); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
 $('rPauseB').addEventListener('click', () => { R.p++; sendPad(true); });
@@ -1423,5 +1427,5 @@ if (hot && hot.snapshot) hot.snapshot(() => ({ code: roomCode, level: G.level, l
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 
 // test hooks
-window.__tt = { net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
+window.__tt = { RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
 }

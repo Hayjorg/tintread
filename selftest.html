@@ -30,13 +30,11 @@ const wait = (f, ms, every = 200) => new Promise((ok, bad) => { const t0 = Date.
       if (tv.__tt.G.tanks.filter(k => k.side === 0).length < 2) throw new Error('only one tank on screen'); }
     const route = ph.__tt.net().rConn ? 'direct link' : 'relay';
     // press-to-screen delay: 20 FIRE presses, timed from the phone page to the big screen receiving them
-    const lat = [];
-    for (let i = 0; i < 20; i++) {
-      const f0 = [...tv.__tt.phones.values()].reduce((a, p) => a + p.f, 0), t0 = Date.now();
-      d.getElementById('rFire').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-      try { await wait(() => [...tv.__tt.phones.values()].reduce((a, p) => a + p.f, 0) > f0, 3000, 2); lat.push(Date.now() - t0); } catch (e) {}
-      await new Promise(r => setTimeout(r, 150));
-    }
+    const lat = [], pid = ph.__tt.net && d && ph.document ? null : null;
+    for (let i = 0; i < 20; i++) { d.getElementById('rFire').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await new Promise(r => setTimeout(r, 150)); }
+    await new Promise(r => setTimeout(r, 1500));
+    // match each press (timed on the phone page) with when the big screen received it; works even in a background tab
+    for (const [f, t0] of ph.__tt.PRESS) { const hit = tv.__tt.RX.find(r => r[1] === f && r[2] >= t0); if (hit) lat.push(hit[2] - t0); }
     lat.sort((a, b) => a - b);
     const latTxt = lat.length ? ` delay median ${lat[lat.length >> 1]} ms, worst ${lat[lat.length - 1]} ms;` : '';
     say('PASS: ' + (coop ? 'two phones paired as Players 1 and 2 and both' : 'phone paired as Player 2 and') + ' fired on the game screen over the ' + route + ';' + latTxt + ' code ' + code);
