@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><title>AimCam test</title>
+<script src="vendor/aruco.js"></script><script src="aimcam.js"></script>
+<script>
+// Fake a phone camera looking at the screen from different spots, then check AimCam finds the aimed point.
+function screenImage() { const c = document.createElement('canvas'); c.width = 880; c.height = 640; const x = c.getContext('2d');
+  x.fillStyle = '#3d5a3a'; x.fillRect(0, 0, 880, 640); x.fillStyle = '#8a5a3a'; for (let i = 0; i < 30; i++) x.fillRect((i * 97) % 820, (i * 61) % 600, 40, 40);
+  AimCam.drawMarks(x); return x.getImageData(0, 0, 880, 640); }
+function quadH(q) { return AimCam.homography([[0, 0], [880, 0], [880, 640], [0, 640]], q); } // screen -> camera
+function render(scr, Hs2c, w, h, noise) {
+  const inv = AimCam.homography([[0, 0], [880, 0], [880, 640], [0, 640]].map(p => AimCam.apply(Hs2c, ...p)), [[0, 0], [880, 0], [880, 640], [0, 640]]);
+  const out = new ImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const [u, v] = AimCam.apply(inv, x + 0.5, y + 0.5), i = (y * w + x) * 4; let r = 25, g = 22, b = 20;
+    if (u >= 0 && v >= 0 && u < 880 && v < 640) { const j = ((v | 0) * 880 + (u | 0)) * 4; r = scr.data[j]; g = scr.data[j + 1]; b = scr.data[j + 2]; }
+    const n = (Math.random() - 0.5) * noise; out.data[i] = r * 0.8 + 20 + n; out.data[i + 1] = g * 0.8 + 20 + n; out.data[i + 2] = b * 0.8 + 25 + n; out.data[i + 3] = 255;
+  }
+  return { img: out, inv };
+}
+window.run = () => {
+  const scr = screenImage(), det = new AR.Detector({ dictionaryName: 'ARUCO_MIP_36h12' }), W = 480, H = 360, res = [];
+  const poses = {
+    'straight on, close': [[90, 60], [390, 60], [390, 278], [90, 278]],
+    'aimed at top left': [[200, 170], [470, 175], [468, 372], [205, 365]].map(([x, y]) => [x - 10, y - 10]),
+    'phone rolled 12 degrees': [[110, 40], [400, 100], [355, 312], [65, 252]],
+    'sitting off to the side': [[120, 70], [360, 95], [360, 265], [120, 290]],
+    'far couch (screen 170 px wide)': [[160, 120], [330, 120], [330, 244], [160, 244]],
+    'very far (screen 120 px wide)': [[190, 140], [310, 140], [310, 227], [190, 227]],
+  };
+  for (const [name, q] of Object.entries(poses)) {
+    const { img, inv } = render(scr, quadH(q), W, H, 18);
+    const t = performance.now(), r = AimCam.locate(det, img), ms = performance.now() - t;
+    const [tu, tv] = AimCam.apply(inv, W / 2, H / 2), truth = [tu / 880, tv / 640];
+    const err = r.point ? Math.hypot((r.point[0] - truth[0]) * 880, (r.point[1] - truth[1]) * 640) : null;
+    res.push({ name, marks: r.marks, truth: truth.map(v => +v.toFixed(3)), got: r.point && r.point.map(v => +v.toFixed(3)), errPx: err && +err.toFixed(1), ms: +ms.toFixed(1) });
+  }
+  return res;
+};
+</script>

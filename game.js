@@ -770,6 +770,17 @@ function resize() {
   const s = Math.min(cv.width / (W + RIM * 2 + 8), cv.height / (H + RIM * 2 + 8));
   VIEW.s = s; VIEW.dpr = dpr; VIEW.ox = (cv.width - W * s) / 2; VIEW.oy = (cv.height - H * s) / 2;
 }
+// Camera aim: load the marker code only when a phone asks for it
+const TT_V = ((document.currentScript && document.currentScript.src) || '').split('v=')[1] || '1';
+let camLoad = null, camLay = null, camLayKey = '';
+function loadAimCam() {
+  if (camLoad) return camLoad;
+  const add = src => new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = bad; document.head.appendChild(sc); });
+  camLoad = add('vendor/aruco.js?v=1').then(() => add('aimcam.js?v=' + TT_V)).catch(() => { camLoad = null; });
+  return camLoad;
+}
+function camWanted() { for (const S of slots) { const ph = S.type === 'phone' && S.phone && phones.get(S.phone); if (ph && ph.cam && now() - ph.last < 4000) return true; } return false; }
+function camLayout() { const key = [VIEW.s, VIEW.ox, VIEW.oy].join(); if (key !== camLayKey) { camLayKey = key; camLay = AimCam.layout(W, H, VIEW.ox / VIEW.s, VIEW.oy / VIEW.s); } return camLay; }
 const toWorld = (cx, cy) => { const box = cv.getBoundingClientRect(); return [((cx - box.left) * VIEW.dpr - VIEW.ox) / VIEW.s, ((cy - box.top) * VIEW.dpr - VIEW.oy) / VIEW.s]; };
 
 function drawTank(tk) {
@@ -882,6 +893,8 @@ function draw() {
     if (B[1]) { c.font = '500 19px Rubik, system-ui, sans-serif'; c.fillStyle = '#e8cb93'; c.fillText(B[1], W / 2, by + 90); }
     c.restore();
   }
+  // camera aim marks, for phones that aim with their camera (drawn beside the play area when there's room)
+  if (camWanted() && window.AimCam) { c.setTransform(VIEW.s, 0, 0, VIEW.s, VIEW.ox, VIEW.oy); AimCam.drawMarks(c, camLayout()); }
   // touch stick (screen space)
   if (touch.stick != null) {
     c.setTransform(1, 0, 0, 1, 0, 0); const d = VIEW.dpr;
@@ -1211,7 +1224,7 @@ async function initTV(code) {
   store.set('tvcode', { code: roomCode, t: Date.now() });
   $('pCode').textContent = roomCode;
   clearInterval(tvTimer);
-  tvTimer = setInterval(() => tvSend({ k: 'tv', code: roomCode, s: slots.map(x => x.type === 'phone' && x.phone ? x.phone : ''), ph: G.phase }), 900);
+  tvTimer = setInterval(() => { const o = { k: 'tv', code: roomCode, s: slots.map(x => x.type === 'phone' && x.phone ? x.phone : ''), ph: G.phase }; if (camWanted()) { loadAimCam(); if (window.AimCam) { const L = camLayout(); o.mk = { c: L.cell, b: L.border, s: L.rects[0].s, r: L.rects.map(q => [Math.round(q.x), Math.round(q.y)]) }; } } tvSend(o); }, 900);
   const r = INSIDE_CLAUDE ? await getRoom() : null;
   if (r) {
     try { sub = await r.join('tintread-' + roomCode); sub.on('pad', onPadMsg); $('pState').textContent = 'Ready for phones.'; return; }
@@ -1272,7 +1285,7 @@ function onPadMsg(raw) {
     }
   }
   const p = fin(d.p, 0, 1e9, ph.p); if (p !== ph.p) { ph.p = p; togglePause(); }
-  ph.gyro = !!d.g; ph.last = now();
+  ph.gyro = !!d.g; ph.cam = !!d.cm; ph.last = now(); if (ph.cam) loadAimCam();
   if (d.st === 1 && (G.phase === 'title' || G.phase === 'over' || G.phase === 'win')) startGame(+$('levelSel').value || 0);
 }
 function renderPhoneList() {
@@ -1331,6 +1344,7 @@ async function connectRemote() {
     if (d && d.k === 'pong' && d.id === R.id && Number.isFinite(d.t)) { const ms = now() - d.t; R.rtt = R.rtt ? R.rtt * 0.7 + ms * 0.3 : ms; R.lastTv = now(); return; }
     if (!d || d.k !== 'tv' || d.code !== R.code || !Array.isArray(d.s)) return;
     R.lastTv = now(); R.claimed = d.s[R.slot] === R.id;
+    if (d.mk && Array.isArray(d.mk.r) && d.mk.r.length === 4) R.mk = { W, H, cell: +d.mk.c || 15, border: +d.mk.b || 2, rects: d.mk.r.map((q, i) => ({ id: i, x: +q[0], y: +q[1], s: +d.mk.s })) };
     const other = d.s.indexOf(R.id); // the screen moved us to the free slot: follow it
     if (!R.claimed && other >= 0) { R.slot = other; R.claimed = true; markSlot(); store.set('remote', { code: R.code, slot: R.slot, sens: R.sens, t: Date.now() }); }
   };
@@ -1374,7 +1388,7 @@ function sendPad(force) {
   const pk = [R.slot, R.claimed, R.x.toFixed(3), R.y.toFixed(3), R.mx.toFixed(2), R.my.toFixed(2), R.f, R.m, R.p, R.st].join();
   const quiet = !force && pk === R.lastPk && now() - R.lastSend < (direct ? 250 : 1000);
   if (!quiet) { R.lastPk = pk; R.lastSend = now(); }
-  if (!quiet) try { R.send({ k: 'pad', id: R.id, s: R.slot, c: R.claimed ? 0 : 1, x: +R.x.toFixed(4), y: +R.y.toFixed(4), mx: +R.mx.toFixed(3), my: +R.my.toFixed(3), f: R.f, m: R.m, p: R.p, st: R.st, g: R.gyro ? 1 : 0 }); } catch (e) {}
+  if (!quiet) try { R.send({ k: 'pad', id: R.id, s: R.slot, c: R.claimed ? 0 : 1, x: +R.x.toFixed(4), y: +R.y.toFixed(4), mx: +R.mx.toFixed(3), my: +R.my.toFixed(3), f: R.f, m: R.m, p: R.p, st: R.st, g: R.gyro ? 1 : 0, cm: R.cam ? 1 : 0 }); } catch (e) {}
   const ok = now() - R.lastTv < 2500;
   if (!R.since) R.since = now();
   const waitLong = !ok && now() - R.since > 6000;
@@ -1445,7 +1459,7 @@ const mul = (M, v) => [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[3] * v[0] + M[
 function aimAngles(M, axis) { const v = mul(M, AXES[axis]); return [Math.atan2(v[0], v[1]) / DEG, Math.asin(clamp(v[2], -1, 1)) / DEG]; } // heading (right +), pitch (up +)
 const wrap180 = d => ((d + 540) % 360) - 180;
 const P = { M: null, axis: 'top', h0: 0, p0: 0, centered: false, fovX: 22, fovY: 14 };
-function pickAxis(M) { const t = Math.abs(mul(M, AXES.top)[2]), b = Math.abs(mul(M, AXES.back)[2]); return t <= b ? 'top' : 'back'; } // the flatter one points at the screen
+function pickAxis(M) { if (R.cam) return 'back'; const t = Math.abs(mul(M, AXES.top)[2]), b = Math.abs(mul(M, AXES.back)[2]); return t <= b ? 'top' : 'back'; } // the flatter one points at the screen
 function pointCenter() { if (!P.M) return; P.axis = pickAxis(P.M); [P.h0, P.p0] = aimAngles(P.M, P.axis); P.centered = true; }
 function pointAt(M) {
   P.M = M; R.gotMotion = true;
@@ -1453,10 +1467,39 @@ function pointAt(M) {
   if (!P.centered) pointCenter();
   const [h, pt] = aimAngles(M, P.axis), k = R.sens || 1;
   const dx = wrap180(h - P.h0) * (R.flipX ? -1 : 1), dy = (pt - P.p0) * (R.flipY ? -1 : 1);
-  R.x = clamp(0.5 + dx / (2 * P.fovX / k), 0, 1);
-  R.y = clamp(0.5 - dy / (2 * P.fovY / k), 0, 1);
+  const rx = 0.5 + dx / (2 * P.fovX / k), ry = 0.5 - dy / (2 * P.fovY / k);
+  CAM.hist.push([now(), rx, ry]); if (CAM.hist.length > 40) CAM.hist.shift();
+  R.x = clamp(rx + (R.cam ? CAM.ox : 0), 0, 1);
+  R.y = clamp(ry + (R.cam ? CAM.oy : 0), 0, 1);
   if (now() - (R.lastAny || 0) > 15) sendPad(false);
 }
+// Camera aim (beta): the phone camera finds four marks around the big screen and gets an exact fix 10-30 times
+// a second. Orientation fills the gaps at 60 a second, so the aim stays instant; each fix just corrects the offset.
+const CAM = { on: null, ox: 0, oy: 0, hist: [], fixes: 0, last: 0, ms: 0, marks: 0 };
+function rawAt(t) { let best = null; for (const e of CAM.hist) if (!best || Math.abs(e[0] - t) < Math.abs(best[0] - t)) best = e; return best; }
+function onCamFix(f) {
+  CAM.ms = CAM.ms ? CAM.ms * 0.8 + f.ms * 0.2 : f.ms; CAM.marks = f.marks;
+  if (f.x == null) return;
+  CAM.fixes++; CAM.last = now();
+  const raw = rawAt(now() - f.ms - 33); // the picture was taken a little before we finished reading it
+  if (!raw || now() - raw[0] > 300) { R.x = clamp(f.x, 0, 1); R.y = clamp(f.y, 0, 1); sendPad(false); return; } // no orientation data: use the fix as is
+  CAM.ox += (f.x - raw[1] - CAM.ox) * 0.5; CAM.oy += (f.y - raw[2] - CAM.oy) * 0.5;
+}
+async function setCam(on) {
+  if (!on) { R.cam = false; try { CAM.on && CAM.on.stop(); } catch (e) {} CAM.on = null; markCam(); return; }
+  $('rCam').textContent = 'Camera aim: starting…';
+  try {
+    await loadAimCam();
+    if (!R.gyro) $('rGyro').click();
+    P.axis = 'back'; P.centered = true; if (P.M) [P.h0, P.p0] = aimAngles(P.M, 'back');
+    CAM.ox = CAM.oy = 0;
+    CAM.on = await AimCam.start(onCamFix, { layout: () => R.mk });
+    R.cam = true;
+  } catch (e) { R.cam = false; $('rHint').textContent = 'The camera did not start. Allow camera access for this page, or keep using pointing.'; }
+  markCam();
+}
+function markCam() { const b = $('rCam'); if (!b) return; b.textContent = R.cam ? 'Camera aim: on' : 'Camera aim (beta)'; b.classList.toggle('on', !!R.cam); }
+setInterval(() => { if (R.cam) $('rHint').textContent = !R.mk ? 'Camera aim: waiting for the big screen to show its four marks…' : now() - CAM.last < 600 ? `Camera aim: locked on (${CAM.marks} of 4 marks, ${Math.round(CAM.ms)} ms per picture)` : 'Camera aim: hold the phone upright, back toward the screen, so the camera sees the corner marks. Aim keeps working meanwhile.'; }, 500);
 function onOrient(e) { if ((R.sensorT && now() - R.sensorT < 300) || e.alpha == null) return; pointAt(matFromEuler(e.alpha, e.beta, e.gamma)); }
 function onMotion() {} // kept for older tests; pointing now uses orientation
 function startSensor() {
@@ -1470,6 +1513,7 @@ function startSensor() {
 }
 { const fl = store.get('aimflip', {}); R.flipX = !!fl.x; R.flipY = !!fl.y; }
 function markFlip() { $('rFlipX').classList.toggle('on', R.flipX); $('rFlipY').classList.toggle('on', R.flipY); store.set('aimflip', { x: R.flipX, y: R.flipY }); }
+$('rCam').addEventListener('click', () => setCam(!R.cam));
 $('rFlipX').addEventListener('click', () => { R.flipX = !R.flipX; markFlip(); });
 $('rFlipY').addEventListener('click', () => { R.flipY = !R.flipY; markFlip(); });
 markFlip();
@@ -1517,5 +1561,5 @@ if (hot && hot.snapshot) hot.snapshot(() => ({ code: roomCode, level: G.level, l
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 
 // test hooks
-window.__tt = { R, P, pointAt, pointCenter, matFromEuler, matFromQuat, onOrient, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
+window.__tt = { VIEW, R, P, CAM, onCamFix, camWanted, camLayout, loadAimCam, pointAt, pointCenter, matFromEuler, matFromQuat, onOrient, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
 }

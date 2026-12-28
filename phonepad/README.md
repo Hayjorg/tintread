@@ -45,3 +45,12 @@ pad.center();               // recenter while pointing at the middle of the scre
 - `phonepad.js`: the kit (host, controller, tiny MQTT client, one-euro filter).
 - `demo.html`: a working demo. Open it on the big screen, and on a phone add `#phone` to the address.
 - `peerjs.min.js`: PeerJS 1.5.4, MIT license.
+
+## Camera aim (optional, beta): aimcam.js
+
+A software stand-in for the Wii's sensor bar. The big screen draws four marks (ArUco 36h12, ids 0-3) beside or in the corners of the play area; the phone's back camera finds them and computes exactly where it's aimed (a homography from the marks' corners to screen coordinates, evaluated at the picture's middle). Orientation pointing runs at 60 a second in between, and each camera fix only corrects its offset, so aim stays instant and never drifts.
+
+- Big screen: `AimCam.layout(W, H, roomBeside, roomAbove)` then `AimCam.drawMarks(ctx, layout)`; send the layout to the phone.
+- Phone: `AimCam.start(fix => …, { layout: () => layoutFromScreen })` from a tap; returns `{ stop }`. Hold the phone upright, back toward the screen.
+- Needs vendor/aruco.js (js-aruco2, MIT). Pictures are read on the phone and never sent anywhere.
+- Synthetic tests: 2 to 5 px error on an 880 px wide screen, 10 to 45 ms per picture at 800 px wide. Marks need the screen to fill about a quarter of the picture or more.

@@ -14,6 +14,7 @@ Play: https://hayjorg.github.io/tintread/
 - index.html, game.js: the game (plain scripts, no build step).
 - qrcode.js: qrcode-generator 1.4.4 by Kazuhiko Arase, MIT license.
 - peerjs.min.js: PeerJS 1.5.4, MIT license. Phones pair through the free public PeerJS server.
+- vendor/aruco.js: js-aruco2 2.0.0 by Damiano Falcioni and Juan Mellado, MIT license (vendor/LICENSE-js-aruco2.txt). Used only for the optional camera aim; pictures stay on the phone.
 
 All art and sound are drawn and synthesized in code.
 
