@@ -128,24 +128,23 @@
     }
     const loop = setInterval(() => flush(false), 8);
     function status() { return { connected: now() - hostSeen < 2500, route: direct() ? 'direct' : 'relay', delayMs: rtt ? Math.round(rtt / 2) : null }; }
-    // Tilt pointing from the gyro: soft dead zone, faster movement goes further, recenter any time.
-    function onMotion(e) {
-      const r = e.rotationRate; if (!r || r.alpha == null || !tilt) return;
-      tilt.got = true;
-      // rotationRate alpha/beta/gamma are rates about the phone's X/Y/Z axes (spec; Chrome and Safari agree).
-      // Project them on the gravity "up" direction so any hold works. iOS reports gravity with the opposite sign.
-      const g = e.accelerationIncludingGravity, w = [r.alpha || 0, r.beta || 0, r.gamma || 0], up = tilt.up || (tilt.up = [0, 0.5, 0.86]);
-      if (g && g.x != null) { const sg = /iPhone|iPad|iPod/.test(navigator.userAgent) ? -1 : 1, n = Math.hypot(g.x, g.y, g.z) || 1; for (let i = 0; i < 3; i++) up[i] = up[i] * 0.8 + sg * [g.x, g.y, g.z][i] / n * 0.2; }
-      const un = Math.hypot(...up) || 1, u = up.map(c => c / un), pn = Math.hypot(u[2], u[1]) || 1, p = [0, u[2] / pn, -u[1] / pn];
-      const a = [p[1] * u[2] - p[2] * u[1], p[2] * u[0] - p[0] * u[2], p[0] * u[1] - p[1] * u[0]], an = Math.hypot(...a) || 1;
-      let dt = e.interval || 16; dt = Math.min(dt > 1 ? dt / 1000 : dt, 0.05);
-      const soft = v => { const a = Math.abs(v); return a < tilt.dead ? 0 : Math.sign(v) * (a - tilt.dead); };
-      const gain = v => 1 + Math.min(1.5, Math.abs(v) / 120);
-      const yaw = soft(w[0] * u[0] + w[1] * u[1] + w[2] * u[2]) * (tilt.flipX ? -1 : 1), pitch = soft((w[0] * a[0] + w[1] * a[1] + w[2] * a[2]) / an) * (tilt.flipY ? -1 : 1);
-      st.x = clamp(st.x - yaw * gain(yaw) * dt / tilt.fovX * tilt.sens, 0, 1);
-      st.y = clamp(st.y - pitch * gain(pitch) * dt / tilt.fovY * tilt.sens, 0, 1);
+    // Point like a TV remote: the aim goes where the phone points (absolute, no drift). Uses the orientation
+    // sensor's quaternion, or deviceorientation angles (W3C: R = Rz(alpha) Rx(beta) Ry(gamma)). The pointing
+    // axis is the phone's top edge, or its back when held upright like a camera; center() saves the screen middle.
+    const D = Math.PI / 180, AX = { top: [0, 1, 0], back: [0, 0, -1] };
+    const mul = (M, v) => [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[3] * v[0] + M[4] * v[1] + M[5] * v[2], M[6] * v[0] + M[7] * v[1] + M[8] * v[2]];
+    const fromQuat = ([x, y, z, w]) => [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
+    const fromEuler = (a, b, g) => { const ca = Math.cos(a * D), sa = Math.sin(a * D), cb = Math.cos(b * D), sb = Math.sin(b * D), cg = Math.cos(g * D), sg = Math.sin(g * D);
+      return [ca * cg - sa * sb * sg, -sa * cb, ca * sg + sa * sb * cg, sa * cg + ca * sb * sg, ca * cb, sa * sg - ca * sb * cg, -cb * sg, sb, cb * cg]; };
+    const angles = (M, ax) => { const v = mul(M, AX[ax]); return [Math.atan2(v[0], v[1]) / D, Math.asin(clamp(v[2], -1, 1)) / D]; };
+    function recenter() { if (!tilt || !tilt.M) return; const t = Math.abs(mul(tilt.M, AX.top)[2]), b = Math.abs(mul(tilt.M, AX.back)[2]); tilt.axis = t <= b ? 'top' : 'back'; [tilt.h0, tilt.p0] = angles(tilt.M, tilt.axis); tilt.centered = true; }
+    function pointAt(M) {
+      if (!tilt) return; tilt.M = M; tilt.got = true; if (!tilt.centered) recenter();
+      const [h, p] = angles(M, tilt.axis), dx = (((h - tilt.h0) + 540) % 360 - 180) * (tilt.flipX ? -1 : 1), dy = (p - tilt.p0) * (tilt.flipY ? -1 : 1);
+      st.x = clamp(0.5 + dx * tilt.sens / (2 * tilt.fovX), 0, 1); st.y = clamp(0.5 - dy * tilt.sens / (2 * tilt.fovY), 0, 1);
       o.onAim && o.onAim(st.x, st.y); flush(false);
     }
+    function onOrient(e) { if (!tilt || e.alpha == null || (tilt.sensorT && now() - tilt.sensorT < 300)) return; pointAt(fromEuler(e.alpha, e.beta, e.gamma)); }
     return {
       get state() { return st; }, status,
       /** count a button press (fire, mine, jump…) and send it at once */
@@ -156,18 +155,21 @@
       aim(x, y) { st.x = clamp(x, 0, 1); st.y = clamp(y, 0, 1); flush(false); },
       /** trackpad-style relative aim with acceleration */
       nudge(dxPx, dyPx, w, h, sens = 1) { const sp = Math.hypot(dxPx, dyPx), k = 0.9 + Math.min(1.6, sp / 14); this.aim(st.x + dxPx / w * k * sens, st.y + dyPx / h * k * sens); },
-      center() { st.x = 0.5; st.y = 0.5; flush(true); },
-      /** start tilt pointing; call from a tap. Resolves true if motion data arrives. */
+      center() { recenter(); st.x = 0.5; st.y = 0.5; flush(true); },
+      /** start pointing; call from a tap. fovX/fovY: degrees from the middle to the edge of the screen. Resolves true if orientation data arrives. */
       async tilt(settings = {}) {
-        tilt = Object.assign({ sens: 1, dead: 0.4, fovX: 48, fovY: 34, flat: true, got: false }, settings);
-        try { if (global.DeviceMotionEvent && DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); } catch (e) {}
-        addEventListener('devicemotion', onMotion);
+        tilt = Object.assign({ sens: 1, fovX: 22, fovY: 14, flipX: false, flipY: false, got: false, centered: false }, settings);
+        try { if (global.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+        addEventListener('deviceorientation', onOrient);
+        try { if ('RelativeOrientationSensor' in global) { const sn = new RelativeOrientationSensor({ frequency: 60, referenceFrame: 'device' }); sn.addEventListener('reading', () => { if (tilt && sn.quaternion) { tilt.sensorT = now(); pointAt(fromQuat(sn.quaternion)); } }); sn.start(); tilt.sensor = sn; } } catch (e) {}
         await new Promise(r => setTimeout(r, 1200));
-        if (!tilt.got) { removeEventListener('devicemotion', onMotion); tilt = null; return false; }
+        if (!tilt.got) { removeEventListener('deviceorientation', onOrient); try { tilt.sensor && tilt.sensor.stop(); } catch (e) {} tilt = null; return false; }
         return true;
       },
+      /** change pointing settings live: sens, fovX, fovY, flipX, flipY */
+      tune(settings) { if (tilt) Object.assign(tilt, settings); },
       setSlot(s) { st.s = s | 0; flush(true); },
-      close() { clearInterval(loop); removeEventListener('devicemotion', onMotion); rl.close(); try { peer && peer.destroy(); } catch (e) {} }
+      close() { clearInterval(loop); removeEventListener('deviceorientation', onOrient); try { tilt && tilt.sensor && tilt.sensor.stop(); } catch (e) {} rl.close(); try { peer && peer.destroy(); } catch (e) {} }
     };
   }
 

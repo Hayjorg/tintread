@@ -1410,7 +1410,7 @@ $('rFire').addEventListener('pointerdown', e => { e.preventDefault(); R.f++; PRE
 $('rMine').addEventListener('pointerdown', e => { e.preventDefault(); R.m++; buzz(30); flashBtn('rMine'); sendPad(true); });
 function flashBtn(id) { const el = $(id); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
 $('rPauseB').addEventListener('click', () => { R.p++; sendPad(true); });
-$('rCenter').addEventListener('click', () => { R.x = 0.5; R.y = 0.5; buzz(10); });
+$('rCenter').addEventListener('click', () => { pointCenter(); R.x = 0.5; R.y = 0.5; buzz(10); });
 $('rSens').addEventListener('input', e => { R.sens = +e.target.value; const s = store.get('remote', {}); s.sens = R.sens; store.set('remote', s); });
 // drive stick
 let stickPt = null;
@@ -1425,37 +1425,48 @@ function moveStick(e) {
 const stickUp = () => { stickPt = null; R.mx = R.my = 0; knob.style.transform = ''; };
 stick.addEventListener('pointerup', stickUp); stick.addEventListener('pointercancel', stickUp);
 // gyro pointing
-// Point like a TV remote. Per the spec (and Chrome/Safari), rotationRate.alpha/beta/gamma are the rates about the
-// phone's own X/Y/Z axes. We turn them into world yaw and pitch with the gravity direction, so any hold works:
-// flat (screen up, top edge at the TV) or upright (screen toward you).
-const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
-function motionAxes(rr, g, up) {
-  const w = [rr.alpha || 0, rr.beta || 0, rr.gamma || 0]; // deg/s about x, y, z
-  if (g && g.x != null) {
-    const sg = IOS ? -1 : 1, n = Math.hypot(g.x, g.y, g.z) || 1, v = [sg * g.x / n, sg * g.y / n, sg * g.z / n];
-    for (let i = 0; i < 3; i++) up[i] = up[i] * 0.8 + v[i] * 0.2; // smooth the up direction
-  }
-  const un = Math.hypot(up[0], up[1], up[2]) || 1, u = up.map(c => c / un);
-  const yaw = w[0] * u[0] + w[1] * u[1] + w[2] * u[2];       // turning about "up": left is positive
-  let p = [0, u[2], -u[1]]; const pn = Math.hypot(p[1], p[2]) || 1; p = p.map(c => c / pn); // pointing direction
-  const a = [p[1] * u[2] - p[2] * u[1], p[2] * u[0] - p[0] * u[2], p[0] * u[1] - p[1] * u[0]]; // p × up: the tilt axis
-  const an = Math.hypot(a[0], a[1], a[2]) || 1;
-  const pitch = (w[0] * a[0] + w[1] * a[1] + w[2] * a[2]) / an; // tip up is positive
-  return [yaw, pitch];
-}
-R.up = [0, 0.5, 0.86];
-function onMotion(e) {
-  const rr2 = e.rotationRate; if (!rr2 || rr2.alpha == null) return;
-  R.gotMotion = true;
+// Point like a TV remote: the crosshair goes where the phone points. We read the phone's orientation
+// (a quaternion from the orientation sensor, or deviceorientation angles), take the direction its top edge
+// points (or its back, when held upright like a camera), and turn that direction into left-right and up-down
+// angles. Center saves the direction of the middle of the screen. Nothing is added up over time, so no drift or roll.
+// A phone senses which way it points, not where it sits in the air, so pointing direction is what we use.
+const DEG = Math.PI / 180;
+function matFromQuat(q) { const [x, y, z, w] = q; return [
+  1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w),
+  2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w),
+  2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]; }
+function matFromEuler(a, b, g) { // W3C deviceorientation: R = Rz(alpha) * Rx(beta) * Ry(gamma), device to earth
+  const ca = Math.cos(a * DEG), sa = Math.sin(a * DEG), cb = Math.cos(b * DEG), sb = Math.sin(b * DEG), cg = Math.cos(g * DEG), sg = Math.sin(g * DEG);
+  return [ca * cg - sa * sb * sg, -sa * cb, ca * sg + sa * sb * cg,
+          sa * cg + ca * sb * sg, ca * cb, sa * sg - ca * sb * cg,
+          -cb * sg, sb, cb * cg]; }
+const AXES = { top: [0, 1, 0], back: [0, 0, -1] };
+const mul = (M, v) => [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[3] * v[0] + M[4] * v[1] + M[5] * v[2], M[6] * v[0] + M[7] * v[1] + M[8] * v[2]];
+function aimAngles(M, axis) { const v = mul(M, AXES[axis]); return [Math.atan2(v[0], v[1]) / DEG, Math.asin(clamp(v[2], -1, 1)) / DEG]; } // heading (right +), pitch (up +)
+const wrap180 = d => ((d + 540) % 360) - 180;
+const P = { M: null, axis: 'top', h0: 0, p0: 0, centered: false, fovX: 22, fovY: 14 };
+function pickAxis(M) { const t = Math.abs(mul(M, AXES.top)[2]), b = Math.abs(mul(M, AXES.back)[2]); return t <= b ? 'top' : 'back'; } // the flatter one points at the screen
+function pointCenter() { if (!P.M) return; P.axis = pickAxis(P.M); [P.h0, P.p0] = aimAngles(P.M, P.axis); P.centered = true; }
+function pointAt(M) {
+  P.M = M; R.gotMotion = true;
   if (!R.gyro) return;
-  let dt = e.interval || 16; dt = dt > 1 ? dt / 1000 : dt; dt = Math.min(dt, 0.05);
-  const soft = v => { const a = Math.abs(v); return a < 0.4 ? 0 : Math.sign(v) * (a - 0.4); };
-  const gain = v => 1 + Math.min(1.5, Math.abs(v) / 120);
-  const [yw, pt] = motionAxes(rr2, e.accelerationIncludingGravity, R.up);
-  const yaw = soft(yw) * (R.flipX ? -1 : 1), pitch = soft(pt) * (R.flipY ? -1 : 1);
-  R.x = clamp(R.x - yaw * gain(yaw) * dt / 48 * R.sens, 0, 1);
-  R.y = clamp(R.y - pitch * gain(pitch) * dt / 34 * R.sens, 0, 1);
+  if (!P.centered) pointCenter();
+  const [h, pt] = aimAngles(M, P.axis), k = R.sens || 1;
+  const dx = wrap180(h - P.h0) * (R.flipX ? -1 : 1), dy = (pt - P.p0) * (R.flipY ? -1 : 1);
+  R.x = clamp(0.5 + dx / (2 * P.fovX / k), 0, 1);
+  R.y = clamp(0.5 - dy / (2 * P.fovY / k), 0, 1);
   if (now() - (R.lastAny || 0) > 15) sendPad(false);
+}
+function onOrient(e) { if ((R.sensorT && now() - R.sensorT < 300) || e.alpha == null) return; pointAt(matFromEuler(e.alpha, e.beta, e.gamma)); }
+function onMotion() {} // kept for older tests; pointing now uses orientation
+function startSensor() {
+  if (R.sensor || !('RelativeOrientationSensor' in window)) return;
+  try {
+    const sn = new RelativeOrientationSensor({ frequency: 60, referenceFrame: 'device' });
+    sn.addEventListener('reading', () => { if (sn.quaternion) { R.sensorT = now(); pointAt(matFromQuat(sn.quaternion)); } });
+    sn.addEventListener('error', () => { R.sensor = null; });
+    sn.start(); R.sensor = sn;
+  } catch (e) { R.sensor = null; }
 }
 { const fl = store.get('aimflip', {}); R.flipX = !!fl.x; R.flipY = !!fl.y; }
 function markFlip() { $('rFlipX').classList.toggle('on', R.flipX); $('rFlipY').classList.toggle('on', R.flipY); store.set('aimflip', { x: R.flipX, y: R.flipY }); }
@@ -1463,7 +1474,7 @@ $('rFlipX').addEventListener('click', () => { R.flipX = !R.flipX; markFlip(); })
 $('rFlipY').addEventListener('click', () => { R.flipY = !R.flipY; markFlip(); });
 markFlip();
 let motionOn = false;
-function listenMotion() { if (motionOn) return; motionOn = true; addEventListener('devicemotion', onMotion); }
+function listenMotion() { if (motionOn) return; motionOn = true; addEventListener('deviceorientation', onOrient); startSensor(); }
 $('rGyro').addEventListener('click', async () => {
   if (R.gyro) { R.gyro = false; $('rGyro').textContent = 'Point with phone: off'; $('rGyro').classList.remove('on'); return; }
   listenMotion();
@@ -1475,10 +1486,10 @@ $('rGyro').addEventListener('click', async () => {
       if (st !== 'granted' && perm.request) { const s = store.get('remote', {}); s.t = Date.now(); s.gyro = true; store.set('remote', s); await perm.request(['motion']); }
     }
   } catch (e) {}
-  try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); } catch (e) {}
-  R.gyro = true; R.x = 0.5; R.y = 0.5;
+  try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+  R.gyro = true; R.x = 0.5; R.y = 0.5; P.centered = false;
   $('rGyro').textContent = 'Point with phone: on'; $('rGyro').classList.add('on');
-  $('rHint').textContent = 'Hold the phone like a TV remote, top edge toward the screen. Tap Center while pointing at the middle of the TV.';
+  $('rHint').textContent = 'Point the top of the phone at the middle of the screen and tap Center. Then the crosshair goes wherever you point. Speed sets how far you have to turn.';
   setTimeout(() => { if (!R.gotMotion) { R.gyro = false; $('rGyro').textContent = 'Point with phone: off'; $('rGyro').classList.remove('on'); $('rHint').textContent = 'This browser is not sending motion data, so pointing is off. Drag on the aim pad instead.'; } }, 1500);
 });
 
@@ -1506,5 +1517,5 @@ if (hot && hot.snapshot) hot.snapshot(() => ({ code: roomCode, level: G.level, l
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 
 // test hooks
-window.__tt = { R, motionAxes, onMotion, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
+window.__tt = { R, P, pointAt, pointCenter, matFromEuler, matFromQuat, onOrient, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
 }

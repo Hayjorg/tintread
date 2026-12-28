@@ -23,7 +23,8 @@ const pad = PhonePad.controller({ code: 'ABCD', slot: 0, onStatus: s => show(s) 
 fireButton.onpointerdown = e => { e.preventDefault(); pad.press('fire'); };
 pad.stick(x, y);            // -1..1 drive stick
 pad.nudge(dx, dy, w, h);    // trackpad-style aim with acceleration
-await pad.tilt();           // gyro pointing, from a tap; false if the browser sends no motion data
+await pad.tilt();           // point like a TV remote, from a tap; false if the browser sends no orientation data
+pad.center();               // while pointing at the middle of the screen
 pad.center();               // recenter while pointing at the middle of the screen
 ```
 `p.ax, p.ay` are the filtered aim (0..1); `p.x, p.y` are raw.
@@ -34,7 +35,7 @@ pad.center();               // recenter while pointing at the middle of the scre
 - Backup relay through free public MQTT brokers (shiftr.io on port 443, HiveMQ as a spare), about 12 change-only updates a second, because public relays slow down badly when flooded.
 - Everything is sent as absolute state, so lost or doubled messages never break input.
 - A one-euro filter on the screen side steadies the aim when still and adds no lag when moving fast.
-- Tilt aim: soft dead zone for drift, more reach when you move fast, Center to recenter.
+- Pointing: absolute, like a remote. The aim goes where the phone's top edge points (or its back, when held upright), read from the orientation sensor, so nothing drifts or rolls. center() saves the screen middle; fovX/fovY (default 22 and 14 degrees) set how far you turn to reach the edge. A phone senses where it points, not where it sits in the air, so moving it up and down without turning it does nothing. Flip settings are a safety net.
 
 ## Measured (Tin Tread, Dec 28 2026)
 - Code path from tap to shell on screen: 32 to 38 ms median before the rework, about 3 ms after (local test, network not included).
