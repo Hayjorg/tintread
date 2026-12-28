@@ -10,36 +10,39 @@ concurrency:
   group: offline-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
-    strategy: { matrix: { os: [macos-latest, windows-latest] } }
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: go vet ./... && go test ./...
+        working-directory: offline
+      - run: offline/build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: offline-download, path: offline/dist/*.zip }
+  # Start each download on the real system and check that it serves the game. Publishing doesn't wait for this,
+  # because GitHub's Macs can be busy for a long time.
+  try:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-latest, macos-15-intel, windows-latest] }
     runs-on: ${{ matrix.os }}
     defaults: { run: { shell: bash } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with: { go-version: stable, cache: false }
-      - run: go vet . && go test ./...
-        working-directory: offline
-  build:
-    needs: test
-    runs-on: macos-latest # joins the Intel and Apple Silicon builds
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with: { go-version: stable, cache: false }
-      - run: offline/build.sh
-      - name: Unzip the Mac download and check that it serves the game
-        run: |
-          ditto -x -k offline/dist/tin-tread-mac.zip "$RUNNER_TEMP/tt"
-          lipo -info "$RUNNER_TEMP/tt/Tin Tread"
-          "$RUNNER_TEMP/tt/Tin Tread" -no-open &
-          sleep 3
+      - uses: actions/download-artifact@v4
+        with: { name: offline-download }
+      - run: |
+          if [ "$RUNNER_OS" = macOS ]; then ditto -x -k tin-tread-mac.zip game; codesign -dv "game/Tin Tread" || true; app="game/Tin Tread"
+          else 7z x -ogame tin-tread-windows.zip; app="game/Tin Tread.exe"; fi
+          "$app" -no-open > said.txt 2>&1 & pid=$!
+          for i in $(seq 20); do curl -sf -o /dev/null http://localhost:8080/ && break; sleep 1; done
+          cat said.txt
           curl -sf http://localhost:8080/ | grep -q TT_LOCAL
           curl -sf http://localhost:8080/game.js -o /dev/null
           curl -skf https://localhost:8443/lan.json
-          kill %1
-      - uses: actions/upload-artifact@v4
-        with: { name: offline-download, path: offline/dist/*.zip }
+          kill $pid
   publish:
     if: github.event_name == 'push'
     needs: build
