@@ -20,7 +20,7 @@ Copy `phone-pointer/` (PhonePad: `phonepad.js`, `peerjs.min.js`, `README.md`, `d
 1. Send absolute state (aim x, y, stick, press counters). Never send "pressed" or "released" events that can be lost.
 2. Direct link at about 60 Hz. Public relay at about 12 Hz, change-only, with a 1-second heartbeat. Flooding a public relay pushes delay from about 200 ms to about 1 s.
 3. Filter aim on the screen side with a one-euro filter (min cutoff about 1.2, beta about 0.02). Never use a plain lerp, which always lags.
-4. Tilt aim: integrate the gyro rotation rate, with a soft dead zone of about 0.4 deg/s and a gain that rises with speed. Add a Center button and a speed slider. Ask for motion permission from a tap.
+4. Tilt aim: integrate the gyro rotation rate. Careful: rotationRate alpha, beta, gamma are the rates about the phone's X, Y, Z axes (not Z, X, Y like deviceorientation). Get yaw by projecting them on the gravity up direction (accelerationIncludingGravity, sign flipped on iOS) and pitch on the horizontal axis across the phone, so flat and upright holds both work. Add Flip left-right and Flip up-down buttons as a safety net. Use with a soft dead zone of about 0.4 deg/s and a gain that rises with speed. Add a Center button and a speed slider. Ask for motion permission from a tap.
 5. Show the measured delay and the route (direct or relay) on the phone, and suggest the same wifi when on the relay.
 6. Feedback on every press: a button flash and a vibration on the phone, plus sound and screen effects on the big screen.
 7. Fall back gracefully. If a player's controller isn't connected, let Player 1 use the mouse and keys.

@@ -1242,7 +1242,12 @@ function onPadMsg(raw) {
   const d = unwrap(raw);
   if (d && d.k === 'ping' && typeof d.id === 'string' && d.id.length <= 40 && Number.isFinite(d.t)) { tvSend({ k: 'pong', id: d.id, t: d.t }); return; }
   if (!d || typeof d !== 'object' || d.k !== 'pad' || typeof d.id !== 'string' || d.id.length > 40) return;
-  const s = d.s === 1 ? 1 : 0;
+  let s = d.s === 1 ? 1 : 0;
+  // a phone that is still live keeps its slot: a newcomer asking for it goes to the other slot, or waits
+  const liveOther = i => { const id = slots[i].type === 'phone' && slots[i].phone; return id && id !== d.id && phones.get(id) && now() - phones.get(id).last < 4000; };
+  const mine = slots.findIndex(S => S.type === 'phone' && S.phone === d.id);
+  if (mine >= 0 && !d.c) s = mine;
+  else if (liveOther(s)) { if (mine >= 0) s = mine; else if (!liveOther(1 - s)) s = 1 - s; else return; }
   let ph = phones.get(d.id);
   if (!ph) { ph = { f: fin(d.f, 0, 1e9, 0), m: fin(d.m, 0, 1e9, 0), p: fin(d.p, 0, 1e9, 0) }; phones.set(d.id, ph); }
   if (d.c && slots[s].phone !== d.id) {
@@ -1326,6 +1331,8 @@ async function connectRemote() {
     if (d && d.k === 'pong' && d.id === R.id && Number.isFinite(d.t)) { const ms = now() - d.t; R.rtt = R.rtt ? R.rtt * 0.7 + ms * 0.3 : ms; R.lastTv = now(); return; }
     if (!d || d.k !== 'tv' || d.code !== R.code || !Array.isArray(d.s)) return;
     R.lastTv = now(); R.claimed = d.s[R.slot] === R.id;
+    const other = d.s.indexOf(R.id); // the screen moved us to the free slot: follow it
+    if (!R.claimed && other >= 0) { R.slot = other; R.claimed = true; markSlot(); store.set('remote', { code: R.code, slot: R.slot, sens: R.sens, t: Date.now() }); }
   };
   const r = INSIDE_CLAUDE ? await getRoom() : null;
   try {
@@ -1378,7 +1385,7 @@ function sendPad(force) {
   const lag = R.rtt ? ` · ${Math.round(R.rtt / 2)} ms ${direct2 ? 'direct' : (R.mq && R.mq.fast ? 'fast relay' : 'relay') + ' (direct link: ' + ice + ')'}` : '';
   if (R.conn && !R.conn.open && now() - (R.connT || 0) > 9000 && R.peer && !R.peer.destroyed) { try { R.conn.close(); } catch (e) {} R.conn = null; if (R.peer.open && R.link) R.link(); R.connT = now(); }
   $('rHint').hidden = false;
-  if (R.rtt && !(R.conn && R.conn.open) && !R.gyro) $('rHint').textContent = `On the backup relay (direct link: ${ice}). If a VPN is on, on this phone or the big screen, turn it off and reload; it blocks the quick direct link.`;
+  if (R.rtt && !(R.conn && R.conn.open) && !R.gyro) $('rHint').textContent = R.mq && R.mq.fast ? 'On the fast relay. Same wifi as the big screen, with any VPN off, can be quicker still.' : `On the backup relay (direct link: ${ice}). If a VPN is on, on this phone or the big screen, turn it off and reload; it blocks the quick direct link.`;
   $('rStat').textContent = ok ? (R.claimed ? `Player ${R.slot + 1} · connected to code ${R.code}${lag}` : 'Connected, joining…') : waitLong ? `Can't find code ${R.code}. Open ${INSIDE_CLAUDE ? 'hayjorg.github.io/tintread' : 'this same site'} on the big screen and check the code there.` : `Looking for the big screen with code ${R.code}…`;
   if (ok) R.since = now();
   $('rStat').classList.toggle('good', ok && R.claimed);
@@ -1418,20 +1425,43 @@ function moveStick(e) {
 const stickUp = () => { stickPt = null; R.mx = R.my = 0; knob.style.transform = ''; };
 stick.addEventListener('pointerup', stickUp); stick.addEventListener('pointercancel', stickUp);
 // gyro pointing
+// Point like a TV remote. Per the spec (and Chrome/Safari), rotationRate.alpha/beta/gamma are the rates about the
+// phone's own X/Y/Z axes. We turn them into world yaw and pitch with the gravity direction, so any hold works:
+// flat (screen up, top edge at the TV) or upright (screen toward you).
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+function motionAxes(rr, g, up) {
+  const w = [rr.alpha || 0, rr.beta || 0, rr.gamma || 0]; // deg/s about x, y, z
+  if (g && g.x != null) {
+    const sg = IOS ? -1 : 1, n = Math.hypot(g.x, g.y, g.z) || 1, v = [sg * g.x / n, sg * g.y / n, sg * g.z / n];
+    for (let i = 0; i < 3; i++) up[i] = up[i] * 0.8 + v[i] * 0.2; // smooth the up direction
+  }
+  const un = Math.hypot(up[0], up[1], up[2]) || 1, u = up.map(c => c / un);
+  const yaw = w[0] * u[0] + w[1] * u[1] + w[2] * u[2];       // turning about "up": left is positive
+  let p = [0, u[2], -u[1]]; const pn = Math.hypot(p[1], p[2]) || 1; p = p.map(c => c / pn); // pointing direction
+  const a = [p[1] * u[2] - p[2] * u[1], p[2] * u[0] - p[0] * u[2], p[0] * u[1] - p[1] * u[0]]; // p × up: the tilt axis
+  const an = Math.hypot(a[0], a[1], a[2]) || 1;
+  const pitch = (w[0] * a[0] + w[1] * a[1] + w[2] * a[2]) / an; // tip up is positive
+  return [yaw, pitch];
+}
+R.up = [0, 0.5, 0.86];
 function onMotion(e) {
   const rr2 = e.rotationRate; if (!rr2 || rr2.alpha == null) return;
   R.gotMotion = true;
   if (!R.gyro) return;
-  const g = e.accelerationIncludingGravity;
-  if (g && g.z != null) R.flat = Math.abs(g.z) > Math.abs(g.y);
   let dt = e.interval || 16; dt = dt > 1 ? dt / 1000 : dt; dt = Math.min(dt, 0.05);
   const soft = v => { const a = Math.abs(v); return a < 0.4 ? 0 : Math.sign(v) * (a - 0.4); };
   const gain = v => 1 + Math.min(1.5, Math.abs(v) / 120);
-  const yaw = soft(R.flat ? rr2.alpha : rr2.gamma), pitch = soft(rr2.beta);
+  const [yw, pt] = motionAxes(rr2, e.accelerationIncludingGravity, R.up);
+  const yaw = soft(yw) * (R.flipX ? -1 : 1), pitch = soft(pt) * (R.flipY ? -1 : 1);
   R.x = clamp(R.x - yaw * gain(yaw) * dt / 48 * R.sens, 0, 1);
   R.y = clamp(R.y - pitch * gain(pitch) * dt / 34 * R.sens, 0, 1);
   if (now() - (R.lastAny || 0) > 15) sendPad(false);
 }
+{ const fl = store.get('aimflip', {}); R.flipX = !!fl.x; R.flipY = !!fl.y; }
+function markFlip() { $('rFlipX').classList.toggle('on', R.flipX); $('rFlipY').classList.toggle('on', R.flipY); store.set('aimflip', { x: R.flipX, y: R.flipY }); }
+$('rFlipX').addEventListener('click', () => { R.flipX = !R.flipX; markFlip(); });
+$('rFlipY').addEventListener('click', () => { R.flipY = !R.flipY; markFlip(); });
+markFlip();
 let motionOn = false;
 function listenMotion() { if (motionOn) return; motionOn = true; addEventListener('devicemotion', onMotion); }
 $('rGyro').addEventListener('click', async () => {
@@ -1476,5 +1506,5 @@ if (hot && hot.snapshot) hot.snapshot(() => ({ code: roomCode, level: G.level, l
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 
 // test hooks
-window.__tt = { RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
+window.__tt = { R, motionAxes, onMotion, RX, PRESS, net: () => ({ mq: !!(mq && mq.up), rmq: !!(R.mq && R.mq.up), fast: !!(R.mq && R.mq.fast), peerOpen: !!(peer && peer.open), peerId: peer && peer.id, conns: conns.size, connOpen: [...conns].map(c => c.open), rPeer: !!(R.peer && R.peer.open), rConn: !!(R.conn && R.conn.open), rIce: R.conn && R.conn.peerConnection ? R.conn.peerConnection.iceConnectionState : null, lastTv: R.lastTv }), G, LEVELS, TYPES, slots, mouse, keys, loadLevel, update, startGame, fire, trace, aimPlan, explode, layMine, readInput, phones, onPadMsg, makeTank, bfs, W, H, C };
 }

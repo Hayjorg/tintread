@@ -132,11 +132,16 @@
     function onMotion(e) {
       const r = e.rotationRate; if (!r || r.alpha == null || !tilt) return;
       tilt.got = true;
-      const g = e.accelerationIncludingGravity; if (g && g.z != null) tilt.flat = Math.abs(g.z) > Math.abs(g.y);
+      // rotationRate alpha/beta/gamma are rates about the phone's X/Y/Z axes (spec; Chrome and Safari agree).
+      // Project them on the gravity "up" direction so any hold works. iOS reports gravity with the opposite sign.
+      const g = e.accelerationIncludingGravity, w = [r.alpha || 0, r.beta || 0, r.gamma || 0], up = tilt.up || (tilt.up = [0, 0.5, 0.86]);
+      if (g && g.x != null) { const sg = /iPhone|iPad|iPod/.test(navigator.userAgent) ? -1 : 1, n = Math.hypot(g.x, g.y, g.z) || 1; for (let i = 0; i < 3; i++) up[i] = up[i] * 0.8 + sg * [g.x, g.y, g.z][i] / n * 0.2; }
+      const un = Math.hypot(...up) || 1, u = up.map(c => c / un), pn = Math.hypot(u[2], u[1]) || 1, p = [0, u[2] / pn, -u[1] / pn];
+      const a = [p[1] * u[2] - p[2] * u[1], p[2] * u[0] - p[0] * u[2], p[0] * u[1] - p[1] * u[0]], an = Math.hypot(...a) || 1;
       let dt = e.interval || 16; dt = Math.min(dt > 1 ? dt / 1000 : dt, 0.05);
       const soft = v => { const a = Math.abs(v); return a < tilt.dead ? 0 : Math.sign(v) * (a - tilt.dead); };
       const gain = v => 1 + Math.min(1.5, Math.abs(v) / 120);
-      const yaw = soft(tilt.flat ? r.alpha : r.gamma), pitch = soft(r.beta);
+      const yaw = soft(w[0] * u[0] + w[1] * u[1] + w[2] * u[2]) * (tilt.flipX ? -1 : 1), pitch = soft((w[0] * a[0] + w[1] * a[1] + w[2] * a[2]) / an) * (tilt.flipY ? -1 : 1);
       st.x = clamp(st.x - yaw * gain(yaw) * dt / tilt.fovX * tilt.sens, 0, 1);
       st.y = clamp(st.y - pitch * gain(pitch) * dt / tilt.fovY * tilt.sens, 0, 1);
       o.onAim && o.onAim(st.x, st.y); flush(false);
