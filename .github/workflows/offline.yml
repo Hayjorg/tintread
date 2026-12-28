@@ -1,0 +1,53 @@
+# Builds the downloadable offline game. Pull requests only build and test it; a push to main also puts the
+# new zips on the "offline" release, which the site's Play offline buttons link to.
+name: Offline download
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+concurrency: { group: offline-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  test:
+    strategy: { matrix: { os: [macos-latest, windows-latest] } }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: go vet . && go test ./...
+        working-directory: offline
+  build:
+    needs: test
+    runs-on: macos-latest # joins the Intel and Apple Silicon builds
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: offline/build.sh
+      - name: Unzip the Mac download and check that it serves the game
+        run: |
+          ditto -x -k offline/dist/tin-tread-mac.zip "$RUNNER_TEMP/tt"
+          lipo -info "$RUNNER_TEMP/tt/Tin Tread"
+          "$RUNNER_TEMP/tt/Tin Tread" -no-open &
+          sleep 3
+          curl -sf http://localhost:8080/ | grep -q TT_LOCAL
+          curl -sf http://localhost:8080/game.js -o /dev/null
+          curl -skf https://localhost:8443/lan.json
+          kill %1
+      - uses: actions/upload-artifact@v4
+        with: { name: offline-download, path: offline/dist/*.zip }
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: offline-download }
+      - run: |
+          gh release view offline >/dev/null 2>&1 || gh release create offline --title "Tin Tread offline" --target "$GITHUB_SHA" --notes "The newest build of the game to play without internet. Unzip it and read the note inside."
+          gh release upload offline *.zip --clobber

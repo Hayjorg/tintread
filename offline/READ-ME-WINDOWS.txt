@@ -1,0 +1,13 @@
+TIN TREAD, OFFLINE
+
+1. Right-click the zip, choose Extract All, then double-click "Tin Tread".
+2. The first time, Windows says it protected your PC, because the program isn't from the Store.
+   Click More info, then Run anyway.
+3. When the firewall asks, click Allow. That is how phones reach the game.
+4. The game opens in your browser. Keep the small black window open while you play.
+
+Phones: join the same wifi as this PC (or have the PC join a phone's hotspot). The internet can be off.
+In the game click Phone setup and scan the QR code.
+
+To aim by pointing the phone, tap "Point with phone". The phone warns once that it can't check this computer.
+That is expected, because the page comes from your own PC.
