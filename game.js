@@ -285,6 +285,14 @@ function loadLevel(i) {
   G.dirty = true; syncSeen();
   for (const tk of G.tanks) if (tk.side === 0) { const p = padState[padIndexFor(tk.slot)]; if (p) { p.cx = tk.x + 160; p.cy = tk.y; } }
 }
+// A player who joins in the middle of a level gets a tank right away at their start spot.
+function ensurePlayerTank(s) {
+  if (G.phase === 'title' || G.tanks.some(t => t.side === 0 && t.slot === s)) return;
+  const L = LEVELS[G.level], ch = s ? 'Q' : 'P';
+  let x = 60, y = 300;
+  L.map.forEach((row, r) => { const c = row.indexOf(ch); if (c >= 0) { x = c * C + C / 2; y = r * C + C / 2; } });
+  const tk = makeTank('player', x, y, s); G.tanks.push(tk); collideWalls(tk); separate();
+}
 function syncSeen() { for (let s = 0; s < 2; s++) { const src = srcCounters(s); seen[s].f = src.f; seen[s].m = src.m; } }
 function srcCounters(s) {
   const S = slots[s];
@@ -1185,6 +1193,7 @@ function onPadMsg(raw) {
     for (const S of slots) if (S.phone === d.id) { S.phone = null; S.type = S === slots[0] ? (coarse ? 'touch' : 'mouse') : 'off'; }
     slots[s].type = 'phone'; slots[s].phone = d.id;
     ph.f = fin(d.f, 0, 1e9, 0); ph.m = fin(d.m, 0, 1e9, 0); seen[s].f = ph.f; seen[s].m = ph.m;
+    ensurePlayerTank(s);
     flash(`A phone is now Player ${s + 1}'s controller.`); sfx('start'); renderLobby(); renderPhoneList();
   }
   ph.x = fin(d.x, 0, 1, ph.x ?? 0.6); ph.y = fin(d.y, 0, 1, ph.y ?? 0.5);
@@ -1223,8 +1232,7 @@ const R = { id: '', code: '', slot: 0, x: 0.6, y: 0.5, mx: 0, my: 0, f: 0, m: 0,
 function startRemoteUI(resume) {
   document.body.classList.add('remote');
   $('remote').hidden = false;
-  try { R.id = sessionStorage.getItem('tintread.rid') || ''; } catch (e) {}
-  if (!R.id) { R.id = 'p' + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('tintread.rid', R.id); } catch (e) {} }
+  if (!R.id) R.id = 'p' + Math.random().toString(36).slice(2, 10);
   const saved = store.get('remote', null);
   if (saved && Date.now() - saved.t < 30 * 60 * 1000) { $('rCode').value = saved.code || ''; R.slot = saved.slot === 1 ? 1 : 0; R.sens = saved.sens || 1; $('rSens').value = R.sens; }
   markSlot();
